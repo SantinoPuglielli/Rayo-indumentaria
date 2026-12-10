@@ -1,0 +1,6 @@
+{% extends 'accounts/_auth.html' %}
+{% block title %}Revisá tu email{% endblock %}
+{% block auth_box %}
+<h1>Revisá tu email</h1><p>Si el email está registrado, te mandamos un link para crear una contraseña nueva. Puede tardar unos minutos; mirá también en spam.</p>
+<a class="btn btn-white btn-block" href="{% url 'accounts:login' %}">Volver a iniciar sesión</a>
+{% endblock %}

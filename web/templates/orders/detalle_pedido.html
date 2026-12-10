@@ -1,102 +1,41 @@
-{% extends "core/base.html" %}
-{% load static %}
-
+{% extends 'core/base.html' %}
+{% load static rayo %}
+{% block title %}Pedido #{{ pedido.pk }}{% endblock %}
 {% block content %}
-<div class="container py-5 text-light">
-
-    <h2 class="mb-4 d-flex align-items-center gap-2">
-        <i class="bi bi-receipt"></i>
-        Detalle del Pedido #{{ pedido.id|stringformat:"04d" }}
-    </h2>
-
-    <!-- Datos principales del pedido -->
-    <div class="card shadow-custom mb-4" style="background: #121212; border: 1px solid #2a2a2a;">
-        <div class="card-body">
-            <div class="row mb-3">
-                <div class="col-md-4">
-                    <small class="text-muted">Fecha</small>
-                    <div class="fw-semibold">{{ pedido.fecha|date:"d/m/Y H:i" }}</div>
-                </div>
-                <div class="col-md-4">
-                    <small class="text-muted">Estado</small><br>
-                    <span class="badge" style="
-                        background-color: {% if pedido.estado.nombre == 'Pagado' %}#0fb9b1
-                        {% else %}#0abde3{% endif %};
-                        padding: 7px 15px;
-                        font-size: 0.9rem;
-                    ">
-                        {{ pedido.estado.nombre }}
-                    </span>
-                </div>
-                <div class="col-md-4">
-                    <small class="text-muted">Dirección</small>
-                    <div class="fw-semibold">{{ pedido.direccion }}</div>
-                </div>
-            </div>
+<div class="wrap">
+  <div class="page-head"><div class="crumbs"><a href="{% url 'home' %}">Inicio</a> <i class="bi bi-chevron-right"></i> <a href="{% url 'accounts:mis_pedidos' %}">Mis pedidos</a> <i class="bi bi-chevron-right"></i> <span style="color:#fff">Pedido #{{ pedido.pk }}</span></div>
+    <h1>Pedido #{{ pedido.pk }}</h1></div>
+  <div class="cart">
+    <div>
+      <div class="order" style="margin-bottom:18px">
+        <div class="order-top"><div class="id"><b>{{ pedido.fecha|date:"j \d\e F \d\e Y, H:i" }}</b><span>{{ pedido.metodo_pago.nombre|default:"Sin método de pago" }}</span></div><span class="status st-{{ pedido.clase_estado }}">{{ pedido.estado.nombre }}</span></div>
+        {% if pedido.paso_actual >= 0 %}
+        <div class="track-steps">{% for paso in pedido.PASOS %}<div class="{% if forloop.counter0 <= pedido.paso_actual %}ok{% endif %} {% if forloop.counter0 == pedido.paso_actual %}now{% endif %}"><b>{{ paso }}</b>{% if forloop.counter0 == 2 and pedido.numero_seguimiento %}N° {{ pedido.numero_seguimiento }}{% else %}&nbsp;{% endif %}</div>{% endfor %}</div>
+        {% endif %}
+        {% if pedido.clase_estado == 'pend' and pedido.metodo_pago.nombre == 'Transferencia bancaria' %}
+        <div class="alert"><i class="bi bi-hourglass-split"></i><div><b>Estamos esperando tu transferencia.</b></div><a class="btn btn-white btn-sm" href="{% url 'payments:transferencia_datos' pedido.pk %}">Ver datos bancarios</a></div>
+        {% endif %}
+      </div>
+      <div class="detail-lines">
+        {% for d in detalles %}
+        <div class="line">
+          <div class="th">{% if d.variante.producto.imagen %}<img src="{{ d.variante.producto.imagen.url }}" alt="">{% else %}<img src="{% static 'img/placeholder.png' %}" alt="" style="object-fit:contain;padding:12px">{% endif %}</div>
+          <div><a class="nm" href="{% url 'catalog:detail' d.variante.producto.pk %}">{{ d.variante.producto.nombre }}</a><div class="vr">{{ d.variante.color }} · Talle {{ d.variante.talle }}</div><div class="acts">{{ d.cantidad }} × {{ d.precio_unitario|ars }}</div></div>
+          <div class="right"><span class="price">{{ d.subtotal|ars }}</span></div>
         </div>
+        {% endfor %}
+      </div>
     </div>
-
-    {% if pedido.metodo_pago %}
-    <p class="text-secondary">Método de pago: <strong>{{ pedido.metodo_pago.nombre }}</strong></p>
-    {% endif %}
-    {% if pedido.estado.nombre == 'Pendiente de pago' and pedido.metodo_pago.nombre == 'Transferencia bancaria' %}
-    <div class="alert alert-warning">
-      Este pedido está esperando tu transferencia.
-      <a href="{% url 'payments:transferencia_datos' pedido.id %}" class="alert-link">Ver datos para transferir</a>.
-    </div>
-    {% endif %}
-
-    <!-- Detalle de productos -->
-    <h4 class="mb-3">Productos del pedido</h4>
-
-    <div class="card shadow-custom mb-4" style="background: #121212; border: 1px solid #2a2a2a;">
-        <div class="card-body">
-
-            {% for item in detalles %}
-            <div class="d-flex align-items-center justify-content-between py-3 border-bottom border-secondary">
-
-                <div class="d-flex align-items-center gap-3">
-
-                    {% if item.variante.producto.imagen %}
-                    <img src="{{ item.variante.producto.imagen.url }}" alt="{{ item.variante.producto.nombre }}"
-                        style="width: 70px; height: 70px; object-fit: cover; border-radius: 8px;">
-                    {% else %}
-                    <div style="width: 70px; height: 70px; background:#2c2c2c; border-radius:8px;"></div>
-                    {% endif %}
-
-                    <div>
-                        <div class="fw-bold fs-5">{{ item.variante.producto.nombre }}</div>
-                        <div class="text-muted small">
-                            Color: {{ item.variante.color }} —
-                            Talle: {{ item.variante.talle }}
-                        </div>
-                    </div>
-                </div>
-
-                <div class="text-end">
-                    <div>Cantidad: <strong>{{ item.cantidad }}</strong></div>
-                    <div>Precio: ${{ item.precio_unitario }}</div>
-                    <div class="fw-bold text-danger">Subtotal: ${{ item.subtotal }}</div>
-                </div>
-            </div>
-            {% endfor %}
-
-        </div>
-    </div>
-
-    <!-- Total -->
-    <div class="card shadow-custom mb-4" style="background: #121212; border: 1px solid #2a2a2a;">
-        <div class="card-body text-end">
-            <h3 class="mb-0 text-success">
-                Total del pedido: ${{ pedido.total }}
-            </h3>
-        </div>
-    </div>
-
-    <!-- Botón volver -->
-    <a href="{% url 'accounts:mis_pedidos' %}" class="btn btn-outline-light px-4">
-        <i class="bi bi-arrow-left"></i> Volver a mis pedidos
-    </a>
-
+    <aside class="summary">
+      <h3>Resumen</h3>
+      <div class="sum-row"><span>Subtotal</span><span>{{ pedido.subtotal|ars }}</span></div>
+      {% if pedido.descuento %}<div class="sum-row"><span>Descuento transferencia</span><span style="color:#ff6a6f">-{{ pedido.descuento|ars }}</span></div>{% endif %}
+      <div class="sum-row"><span>Envío</span><span>A coordinar</span></div>
+      <div class="sum-total"><span>Total</span><span class="price">{{ pedido.total|ars }}</span></div>
+      <div class="sum-row" style="margin-top:18px;display:block"><span style="display:block;color:var(--muted);font-size:13px">Envío a</span><span style="color:#fff">{{ pedido.direccion }}</span></div>
+      {% if pedido.numero_seguimiento %}<div class="sum-row" style="display:block"><span style="display:block;color:var(--muted);font-size:13px">Número de seguimiento</span><span style="color:#fff">{{ pedido.numero_seguimiento }}</span></div>{% endif %}
+      <a class="btn btn-ghost btn-block" style="margin-top:18px" href="{% if user.is_staff and pedido.usuario_id != user.id %}{% url 'panel:pedido' pedido.pk %}{% else %}{% url 'accounts:mis_pedidos' %}{% endif %}"><i class="bi bi-arrow-left"></i> Volver</a>
+    </aside>
+  </div>
 </div>
 {% endblock %}

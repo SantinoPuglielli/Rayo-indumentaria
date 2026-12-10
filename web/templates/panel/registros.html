@@ -1,0 +1,13 @@
+{% extends 'panel/_base.html' %}
+{% load rayo %}
+{% block title %}Registro de actividad{% endblock %}
+{% block content %}
+<div class="adm-title"><div><div class="crumbs">Análisis <i class="bi bi-chevron-right"></i> Registro de actividad</div><h1>Registro de actividad</h1><p>Quién hizo qué y cuándo (inicios de sesión, cambios de productos y de pedidos).</p></div></div>
+<div class="box-w" style="padding:14px 12px 6px"><div class="tbl-wrap"><table class="tbl">
+  <tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th class="hide-sm">Sobre</th><th class="hide-sm">Detalle</th></tr>
+  {% for r in registros %}
+  <tr><td class="muted" style="white-space:nowrap">{{ r.fecha|date:"j/m/Y H:i" }}</td><td>{{ r.usuario.get_full_name|default:r.usuario.username|default:"—" }}</td><td><span class="pill p-done">{{ r.get_accion_display }}</span></td><td class="hide-sm">{{ r.tabla_afectada }}{% if r.registro_id %} #{{ r.registro_id }}{% endif %}</td><td class="hide-sm muted">{{ r.detalle|default:""|truncatechars:80 }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="muted">Todavía no hay actividad registrada.</td></tr>{% endfor %}
+</table></div></div>
+{% if registros.paginator.num_pages > 1 %}<div class="pager" style="margin-top:22px">{% if registros.has_previous %}<a href="{% url_con page=registros.previous_page_number %}"><i class="bi bi-chevron-left"></i></a>{% endif %}<a class="on">{{ registros.number }}</a>{% if registros.has_next %}<a href="{% url_con page=registros.next_page_number %}"><i class="bi bi-chevron-right"></i></a>{% endif %}</div>{% endif %}
+{% endblock %}

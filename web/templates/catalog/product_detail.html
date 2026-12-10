@@ -1,623 +1,166 @@
-{% extends "core/base.html" %}
-{% load static %}
-
+{% extends 'core/base.html' %}
+{% load static rayo %}
+{% block title %}{{ producto.nombre }}{% endblock %}
+{% block description %}{{ producto.descripcion|truncatechars:150 }}{% endblock %}
 {% block content %}
-<!-- Layout mejorado con mejor espaciado y efectos visuales -->
-<div class="row g-5 align-items-start fade-in">
-  <!-- Columna de imágenes con carrusel -->
-  <div class="col-md-6">
-    <div id="productCarousel" class="carousel slide shadow-custom" data-bs-ride="false"
-      style="border-radius: 0.5rem; overflow: hidden;">
-      <div class="carousel-inner" id="carousel-inner">
-        <!-- Las imágenes se cargarán dinámicamente con JavaScript -->
-        {% if producto.imagen %}
-        <div class="carousel-item active">
-          <img src="{{ producto.imagen.url }}" alt="{{ producto.nombre }}" class="d-block w-100"
-            style="height: 500px; object-fit: cover;">
-        </div>
-        {% else %}
-        <div class="carousel-item active">
-          <img src="{% static 'img/placeholder.png' %}" alt="Sin imagen" class="d-block w-100"
-            style="height: 500px; object-fit: cover;">
-        </div>
-        {% endif %}
-      </div>
-
-      <!-- Controles del carrusel -->
-      <button class="carousel-control-prev" type="button" data-bs-target="#productCarousel" data-bs-slide="prev">
-        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-        <span class="visually-hidden">Anterior</span>
-      </button>
-      <button class="carousel-control-next" type="button" data-bs-target="#productCarousel" data-bs-slide="next">
-        <span class="carousel-control-next-icon" aria-hidden="true"></span>
-        <span class="visually-hidden">Siguiente</span>
-      </button>
-
-      <!-- Indicadores del carrusel -->
-      <div class="carousel-indicators" id="carousel-indicators">
-        <!-- Los indicadores se generarán dinámicamente -->
-      </div>
+<div class="wrap">
+  <div class="page-head" style="padding-bottom:22px"><div class="crumbs"><a href="{% url 'home' %}">Inicio</a> <i class="bi bi-chevron-right"></i> <a href="{% url 'catalog:list' %}?category={{ producto.categoria_id }}">{{ producto.categoria.nombre }}</a> <i class="bi bi-chevron-right"></i> <span style="color:#fff">{{ producto.nombre }}</span></div></div>
+  {% if not producto.visible %}<div class="alert" style="margin:0 0 20px"><i class="bi bi-eye-slash"></i><div>Este producto está <b>oculto</b>: sólo lo ven los administradores.</div></div>{% endif %}
+  <div class="pdp">
+    <div class="gallery" data-gallery>
+      {% if producto.imagen %}<div class="g wide" style="aspect-ratio:1/1"><img src="{{ producto.imagen.url }}" alt="{{ producto.nombre }}"></div>
+      {% else %}<div class="g wide" style="aspect-ratio:1/1"><img src="{% static 'img/placeholder.png' %}" alt="" style="object-fit:contain;padding:60px;background:#1a1a1a"></div>{% endif %}
     </div>
 
-    <!-- Miniaturas debajo del carrusel -->
-    <div class="d-flex gap-2 mt-3 overflow-auto pb-2" id="thumbnails-container" style="max-width: 100%;">
-      <!-- Las miniaturas se cargarán dinámicamente -->
-    </div>
-  </div>
-
-  <div class="col-md-6">
-    <div class="d-flex align-items-start justify-content-between mb-3">
-      <h1 class="fw-bold text-light mb-0">{{ producto.nombre }}</h1>
-      <a href="{% url 'catalog:toggle_favorito' producto.id %}" class="btn btn-outline-danger rounded-circle ms-3"
-        style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center;"
-        title="Agregar a favoritos">
-        <i class="bi bi-heart{% if es_favorito %}-fill{% endif %} fs-5"></i>
-      </a>
-    </div>
-
-    <p class="text-secondary mb-3 fs-5">
-      <i class="bi bi-tag-fill text-danger"></i>
-      <span class="text-white">{{ producto.categoria.nombre }}</span>
-    </p>
-
-    {% if producto.descripcion %}
-    <div class="card p-3 mb-4">
-      <p class="text-light mb-0" style="font-size:1.05rem; line-height: 1.6;">{{ producto.descripcion }}</p>
-    </div>
-    {% endif %}
-
-    <hr class="border-secondary my-4">
-
-    {% if variantes %}
-    <h5 class="text-light mb-3 fw-bold">
-      <i class="bi bi-palette text-danger"></i> Elegí tu producto
-    </h5>
-
-    <!-- Colores como círculos visuales en lugar de desplegable -->
-    <div class="mb-4">
-      <label class="form-label text-light fw-semibold d-block mb-3">Color</label>
-      <div id="color-options" class="color-selector-grid">
-        <!-- Los colores se cargarán dinámicamente con JavaScript -->
-      </div>
-    </div>
-
-    <!-- Talles como cuadrados siempre visibles -->
-    <div class="mb-4">
-      <label class="form-label text-light fw-semibold d-block mb-3">Talle</label>
-      <div id="talle-options" class="talle-selector-grid">
-        <!-- Los talles se cargarán dinámicamente con JavaScript -->
-      </div>
-    </div>
-
-    <!-- Información de precio siempre visible -->
-    <div class="card p-4 shadow-custom mb-4">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <div>
-          <span class="text-white fw-semibold d-block fs-5">
-            <i class="bi bi-cash-stack text-danger"></i> Precio
-          </span>
-        </div>
-        <span id="info-precio" class="text-danger fw-bold" style="font-size: 2rem;">
-          <!-- Precio se actualizará dinámicamente -->
-          <span class="text-secondary" style="font-size: 1.2rem;">Seleccioná opciones</span>
-        </span>
+    <div class="buy">
+      <span class="eyebrow">{{ producto.categoria.nombre }}</span>
+      <h1>{{ producto.nombre }}</h1>
+      <div class="pr"><span class="price" data-price>{% if precio_min == precio_max %}{{ precio_min|ars }}{% else %}{{ precio_min|ars }} – {{ precio_max|ars }}{% endif %}</span>{% if producto.es_nuevo %}<span class="pill-off">Nuevo</span>{% endif %}</div>
+      <div class="pay-lines">
+        <div><i class="bi bi-credit-card"></i> Pagá con Mercado Pago: tarjetas o dinero en cuenta</div>
+        {% if descuento_transferencia %}<div><i class="bi bi-bank"></i> <b style="color:#fff" data-price-transfer></b>&nbsp;pagando por transferencia ({{ descuento_transferencia }}% off)</div>
+        {% else %}<div><i class="bi bi-bank"></i> También podés pagar por transferencia bancaria</div>{% endif %}
+        <div><i class="bi bi-truck"></i> Envíos a todo el país</div>
       </div>
 
-      <div id="stock-info" style="display: none;">
-        <small id="info-stock" class="text-success d-block mb-3 fw-semibold">
-          <i class="bi bi-check-circle-fill"></i> <span id="stock-text"></span>
-        </small>
-      </div>
-
-      <div id="sin-stock-info" class="alert alert-danger mb-3" style="display: none;">
-        <i class="bi bi-x-circle-fill"></i> Sin stock disponible para esta combinación
-      </div>
-
-      <!-- Botón siempre visible pero difuminado hasta completar selección -->
-      <button type="button" id="btn-agregar" class="btn btn-danger w-100 fw-semibold py-3 btn-add-cart-disabled"
-        disabled data-variante-id="">
-        <i class="bi bi-cart-plus fs-5"></i> Agregar al carrito
-      </button>
-    </div>
-
-    <!-- Script con datos de imágenes por color -->
-    <script id="imagenes-data" type="application/json">
-      {
-        {% for color, imagenes in imagenes_por_color.items %}
-        "{{ color }}": [
-          {% for img in imagenes %}
-          {
-            "url": "{{ img.imagen.url }}",
-            "orden": {{ img.orden }}
-          }{% if not forloop.last %},{% endif %}
-          {% endfor %}
-        ]{% if not forloop.last %},{% endif %}
+      {% if variantes %}
+      {% if colores %}
+      <div class="opt-label"><b>Color: <span data-color-name>{{ color_inicial }}</span></b></div>
+      <div class="colors">
+        {% for c in colores %}
+          {% with portada=portadas_color|get_item:c %}
+          <button type="button" class="c {% if not portada %}sw-only{% endif %} {% if c == color_inicial %}on{% endif %}" data-color="{{ c }}" title="{{ c }}" {% if not portada %}style="background:{{ c|hex_de:colores_hex }}"{% endif %}>{% if portada %}<img src="{{ portada }}" alt="{{ c }}">{% endif %}</button>
+          {% endwith %}
         {% endfor %}
-      }
-    </script>
-
-    <script id="imagenes-generales-data" type="application/json">
-      [
-        {% for img in imagenes_generales %}
-        {
-          "url": "{{ img.imagen.url }}",
-          "orden": {{ img.orden }}
-        }{% if not forloop.last %},{% endif %}
-        {% endfor %}
-      ]
-    </script>
-
-    <script id="variantes-data" type="application/json">
-        [
-          {% for var in variantes %}
-          {
-            "id": {{ var.id }},
-            "color": "{{ var.color }}",
-            "talle": "{{ var.talle }}",
-            "precio": {{ var.precio_venta|floatformat:"-2"|default:0 }},
-            "stock": {{ var.stock }}
-          }{% if not forloop.last %},{% endif %}
-          {% endfor %}
-        ]
-      </script>
-
-    {% else %}
-    <div class="alert alert-warning">
-      <i class="bi bi-exclamation-triangle-fill"></i> Este producto no tiene variantes disponibles.
-    </div>
-    {% endif %}
-
-    <div class="mt-4">
-      <a href="{% url 'catalog:list' %}" class="btn btn-outline-light btn-lg px-4">
-        <i class="bi bi-arrow-left"></i> Volver a productos
-      </a>
-    </div>
-  </div>
-</div>
-
-<hr class="border-secondary my-5">
-
-{% if relacionados %}
-<div class="mb-4">
-  <h3 class="text-light">
-    <i class="bi bi-stars text-danger"></i> Productos relacionados
-  </h3>
-</div>
-<div class="row g-4">
-  {% for p in relacionados %}
-  <div class="col-6 col-md-3">
-    <a href="{% url 'catalog:detail' p.id %}" class="text-decoration-none">
-      <div class="card shadow-custom h-100">
-        {% if p.imagen %}
-        <div style="overflow: hidden;">
-          <img src="{{ p.imagen.url }}" alt="{{ p.nombre }}" class="card-img-top"
-            style="height:220px; object-fit:cover;">
-        </div>
-        {% else %}
-        <div style="overflow: hidden;">
-          <img src="{% static 'img/placeholder.png' %}" alt="Sin imagen" class="card-img-top"
-            style="height:220px; object-fit:cover;">
-        </div>
-        {% endif %}
-        <div class="card-body text-center">
-          <h6 class="fw-semibold text-light">{{ p.nombre }}</h6>
-          {% if p.variantes.first %}
-          <p class="text-danger fw-bold mb-0">${{ p.variantes.first.precio_venta }}</p>
-          {% endif %}
-        </div>
       </div>
-    </a>
-  </div>
-  {% endfor %}
-</div>
-{% endif %}
+      {% endif %}
+      <div class="opt-label"><b>Talle: <span data-size-name>elegí uno</span></b>{% if tienda.whatsapp %}<a href="https://wa.me/{{ tienda.whatsapp }}" target="_blank" rel="noopener">¿Dudas con el talle?</a>{% endif %}</div>
+      <div class="sizes">{% for t in talles %}<button type="button" class="size" data-size="{{ t }}">{{ t }}</button>{% endfor %}</div>
 
+      <div class="add-row">
+        <div class="qty"><button type="button" data-qty="-1" aria-label="Menos"><i class="bi bi-dash"></i></button><input type="number" value="1" min="1" data-qty-input aria-label="Cantidad"><button type="button" data-qty="1" aria-label="Más"><i class="bi bi-plus"></i></button></div>
+        <button class="btn btn-red" type="button" data-add disabled><i class="bi bi-bag-plus"></i> Agregar al carrito</button>
+        <form method="post" action="{% url 'catalog:toggle_favorito' producto.pk %}">{% csrf_token %}<button class="heart {% if es_favorito %}on{% endif %}" type="submit" aria-label="Favorito"><i class="bi {% if es_favorito %}bi-heart-fill{% else %}bi-heart{% endif %}"></i></button></form>
+      </div>
+      <div class="stock-note" data-stock><i></i> <span>Elegí color y talle</span></div>
+      {% else %}
+      <div class="alert bad"><i class="bi bi-x-circle"></i><div>Este producto no tiene stock por ahora.</div></div>
+      {% endif %}
+
+      <div class="acc">
+        <details class="acc-item" open><summary>Descripción</summary><div class="body">{{ producto.descripcion|linebreaksbr }}</div></details>
+        <details class="acc-item"><summary>Envíos</summary><div class="body">Enviamos a todo el país. Cuando despachamos tu pedido te avisamos y podés seguirlo desde <a href="{% url 'accounts:mis_pedidos' %}">Mis pedidos</a>. Más info en <a href="{% url 'envios_devoluciones' %}">envíos y devoluciones</a>.</div></details>
+        <details class="acc-item"><summary>Cambios y devoluciones</summary><div class="body">Si el talle no te quedó bien, lo cambiamos. Leé las condiciones en <a href="{% url 'envios_devoluciones' %}">envíos y devoluciones</a>.</div></details>
+      </div>
+    </div>
+  </div>
+
+  {% if relacionados %}
+  <section class="section" style="padding-top:30px"><div class="section-head"><h2 class="h-section">Combinalo con</h2><a class="link" href="{% url 'catalog:list' %}?category={{ producto.categoria_id }}">Ver más <i class="bi bi-arrow-right"></i></a></div>
+    <div class="grid">{% for p in relacionados %}{% include 'core/_card.html' %}{% endfor %}</div></section>
+  {% endif %}
+</div>
+{{ datos_variantes|json_script:"variantes" }}
+{{ fotos_por_color|json_script:"fotos-color" }}
+{{ fotos_generales|json_script:"fotos-generales" }}
+{{ foto_principal|json_script:"foto-principal" }}
+{{ color_inicial|json_script:"color-inicial" }}
+{% endblock %}
+
+{% block extra_js %}
 <script>
-  const imagenesDataElement = document.getElementById('imagenes-data');
-  const imagenesGeneralesElement = document.getElementById('imagenes-generales-data');
-  let imagenesPorColor = {};
-  let imagenesGenerales = [];
+(function () {
+  const variantes = JSON.parse(document.getElementById('variantes').textContent);
+  const fotosColor = JSON.parse(document.getElementById('fotos-color').textContent);
+  const fotosGenerales = JSON.parse(document.getElementById('fotos-generales').textContent);
+  const fotoPrincipal = JSON.parse(document.getElementById('foto-principal').textContent);
+  const descuento = {{ descuento_transferencia|default:0 }};
+  const csrf = '{{ csrf_token }}';
+  const urlAgregar = '{% url "cart:add" 0 %}';
+  let color = JSON.parse(document.getElementById('color-inicial').textContent);
+  let talle = null;
 
-  try {
-    imagenesPorColor = JSON.parse(imagenesDataElement.textContent.trim());
-  } catch (error) {
-    console.error("ERROR al parsear JSON de imágenes por color:", error);
+  const $ = s => document.querySelector(s);
+  const ars = n => '$' + Math.round(n).toLocaleString('es-AR');
+  const variante = () => variantes.find(v => v.color === color && v.talle === talle);
+
+  function galeria() {
+    let fotos = (fotosColor[color] || []).concat(fotosGenerales);
+    if (!fotos.length && fotoPrincipal) fotos = [fotoPrincipal];
+    if (!fotos.length) return;
+    const n = fotos.length;
+    $('[data-gallery]').innerHTML = fotos.map((src, i) => {
+      let cls = 'g';
+      if (n === 1) cls += '" style="grid-column:span 2;aspect-ratio:1/1';
+      else if (n % 2 === 1 && i === n - 1) cls += ' wide';
+      return `<div class="${cls}"><img src="${src}" alt="" loading="${i < 2 ? 'eager' : 'lazy'}"></div>`;
+    }).join('');
   }
 
-  try {
-    imagenesGenerales = JSON.parse(imagenesGeneralesElement.textContent.trim());
-  } catch (error) {
-    console.error("ERROR al parsear JSON de imágenes generales:", error);
-  }
-
-  const variantesDataElement = document.getElementById('variantes-data');
-  let variantesData = [];
-  try {
-    const content = variantesDataElement.textContent.trim();
-    variantesData = JSON.parse(content);
-  } catch (error) {
-    console.error("ERROR al parsear JSON:", error);
-    variantesData = [];
-  }
-
-  // Extraer colores y talles únicos
-  const coloresUnicos = [...new Set(variantesData.map(v => v.color))];
-  const tallesUnicos = [...new Set(variantesData.map(v => v.talle))];
-
-  function normalizarColor(color) {
-    return color
-      .toLowerCase()
-      .trim()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "");
-  }
-
-  const colorMap = {
-    'rojo': '#b51f24',
-    'negro': '#000000',
-    'blanco': '#ffffff',
-    'azul': '#0066cc',
-    'verde': '#28a745',
-    'amarillo': '#ffc107',
-    'gris': '#6c757d',
-    'rosa': '#e83e8c',
-    'naranja': '#fd7e14',
-    'violeta': '#6f42c1',
-    'celeste': '#17a2b8',
-    'marron': '#795548',
-    'cafe': '#795548',
-    'brown': '#795548',
-    'beige': '#d4a574',
-    'crema': '#f5f5dc',
-    'turquesa': '#40e0d0',
-    'morado': '#6f42c1',
-    'purpura': '#6f42c1',
-    'fucsia': '#e83e8c',
-    'bordo': '#800020',
-    'burgundy': '#800020',
-    'navy': '#001f3f',
-    'azul marino': '#001f3f',
-    'verde oscuro': '#006400',
-    'verde claro': '#90ee90',
-    'gris oscuro': '#343a40',
-    'gris claro': '#adb5bd',
-    'plateado': '#c0c0c0',
-    'dorado': '#ffd700',
-    'oro': '#ffd700'
-  };
-
-  function obtenerColorHex(colorNombre) {
-    const colorNormalizado = normalizarColor(colorNombre);
-
-    if (colorMap[colorNormalizado]) {
-      return colorMap[colorNormalizado];
-    }
-
-    for (const [key, value] of Object.entries(colorMap)) {
-      if (colorNormalizado.includes(key) || key.includes(colorNormalizado)) {
-        return value;
-      }
-    }
-
-    return '#999999';
-  }
-
-  let colorSeleccionado = null;
-  let talleSeleccionado = null;
-
-  function actualizarCarrusel(color) {
-    const carouselInner = document.getElementById('carousel-inner');
-    const carouselIndicators = document.getElementById('carousel-indicators');
-    const thumbnailsContainer = document.getElementById('thumbnails-container');
-
-    let imagenes = [];
-
-    if (color && imagenesPorColor[color] && imagenesPorColor[color].length > 0) {
-      imagenes = imagenesPorColor[color];
-    }
-    else if (imagenesGenerales.length > 0) {
-      imagenes = imagenesGenerales;
-    }
-    else {
-      return;
-    }
-
-    imagenes.sort((a, b) => a.orden - b.orden);
-
-    carouselInner.innerHTML = '';
-    carouselIndicators.innerHTML = '';
-    thumbnailsContainer.innerHTML = '';
-
-    imagenes.forEach((img, index) => {
-      const slide = document.createElement('div');
-      slide.className = `carousel-item ${index === 0 ? 'active' : ''}`;
-      slide.innerHTML = `
-        <img src="${img.url}" alt="Imagen ${index + 1}" class="d-block w-100"
-          style="height: 500px; object-fit: cover;">
-      `;
-      carouselInner.appendChild(slide);
-
-      const indicator = document.createElement('button');
-      indicator.type = 'button';
-      indicator.setAttribute('data-bs-target', '#productCarousel');
-      indicator.setAttribute('data-bs-slide-to', index);
-      if (index === 0) indicator.className = 'active';
-      carouselIndicators.appendChild(indicator);
-
-      const thumbnail = document.createElement('div');
-      thumbnail.className = `thumbnail ${index === 0 ? 'active' : ''}`;
-      thumbnail.innerHTML = `
-        <img src="${img.url}" alt="Miniatura ${index + 1}" 
-          style="width: 80px; height: 80px; object-fit: cover; border-radius: 8px; cursor: pointer; border: 2px solid ${index === 0 ? '#b51f24' : '#444'};">
-      `;
-      thumbnail.addEventListener('click', () => {
-        const carousel = new bootstrap.Carousel(document.getElementById('productCarousel'));
-        carousel.to(index);
-
-        document.querySelectorAll('.thumbnail img').forEach((t, i) => {
-          t.style.border = i === index ? '2px solid #b51f24' : '2px solid #444';
-        });
-      });
-      thumbnailsContainer.appendChild(thumbnail);
+  function refrescar() {
+    // talles disponibles para el color elegido
+    document.querySelectorAll('[data-size]').forEach(b => {
+      const v = variantes.find(x => x.color === color && x.talle === b.dataset.size);
+      b.disabled = !v || v.stock <= 0;
+      b.classList.toggle('on', b.dataset.size === talle && !b.disabled);
     });
-
-    const carouselElement = document.getElementById('productCarousel');
-    carouselElement.addEventListener('slid.bs.carousel', (e) => {
-      const activeIndex = e.to;
-      document.querySelectorAll('.thumbnail img').forEach((t, i) => {
-        t.style.border = i === activeIndex ? '2px solid #b51f24' : '2px solid #444';
-      });
-    });
+    if (talle && (!variante() || variante().stock <= 0)) talle = null;
+    const v = variante();
+    const nombreTalle = $('[data-size-name]');
+    if (nombreTalle) nombreTalle.textContent = talle || 'elegí uno';
+    const nombreColor = $('[data-color-name]');
+    if (nombreColor) nombreColor.textContent = color;
+    const precios = variantes.filter(x => x.color === color).map(x => x.precio);
+    const precio = v ? v.precio : Math.min(...(precios.length ? precios : [0]));
+    if (v) $('[data-price]').textContent = ars(v.precio);
+    const pt = $('[data-price-transfer]');
+    if (pt) pt.textContent = ars(precio * (1 - descuento / 100));
+    const stock = $('[data-stock]');
+    const btn = $('[data-add]');
+    if (!stock) return;
+    stock.classList.remove('out', 'low');
+    if (!v) { stock.querySelector('span').textContent = 'Elegí un talle para ver el stock'; btn.disabled = true; return; }
+    if (v.stock <= 0) { stock.classList.add('out'); stock.querySelector('span').textContent = 'Sin stock en este talle'; btn.disabled = true; return; }
+    btn.disabled = false;
+    if (v.stock <= 3) { stock.classList.add('low'); stock.querySelector('span').textContent = `¡Quedan ${v.stock} unidad${v.stock === 1 ? '' : 'es'}!`; }
+    else stock.querySelector('span').textContent = 'En stock';
+    const q = $('[data-qty-input]');
+    q.max = v.stock;
+    if (+q.value > v.stock) q.value = v.stock;
   }
 
-  // Renderizar opciones de color
-  const colorContainer = document.getElementById('color-options');
-  coloresUnicos.forEach(color => {
-    const colorBtn = document.createElement('button');
-    colorBtn.type = 'button';
-    colorBtn.className = 'color-option';
-    colorBtn.dataset.color = color;
+  document.querySelectorAll('[data-color]').forEach(b => b.addEventListener('click', () => {
+    color = b.dataset.color;
+    document.querySelectorAll('[data-color]').forEach(x => x.classList.toggle('on', x === b));
+    galeria(); refrescar();
+  }));
+  document.querySelectorAll('[data-size]').forEach(b => b.addEventListener('click', () => { talle = b.dataset.size; refrescar(); }));
+  document.querySelectorAll('[data-qty]').forEach(b => b.addEventListener('click', () => {
+    const q = $('[data-qty-input]');
+    q.value = Math.max(1, Math.min(+q.max || 99, (+q.value || 1) + +b.dataset.qty));
+  }));
 
-    const colorHex = obtenerColorHex(color);
-    colorBtn.style.backgroundColor = colorHex;
-
-    if (['blanco', 'amarillo', 'celeste', 'crema', 'beige'].includes(normalizarColor(color))) {
-      colorBtn.style.border = '2px solid #666';
-    }
-
-    colorBtn.title = color.charAt(0).toUpperCase() + color.slice(1);
-
-    colorBtn.innerHTML = `<span class="color-check"><i class="bi bi-check-lg"></i></span>`;
-
-    colorContainer.appendChild(colorBtn);
-  });
-
-  // Renderizar opciones de talle
-  const talleContainer = document.getElementById('talle-options');
-  tallesUnicos.forEach(talle => {
-    const talleBtn = document.createElement('button');
-    talleBtn.type = 'button';
-    talleBtn.className = 'talle-option';
-    talleBtn.dataset.talle = talle;
-    talleBtn.textContent = talle.toUpperCase();
-
-    talleContainer.appendChild(talleBtn);
-  });
-
-  function actualizarDisponibilidadTalles() {
-    const talleBtns = document.querySelectorAll('.talle-option');
-
-    talleBtns.forEach(btn => {
-      const talle = btn.dataset.talle;
-
-      if (colorSeleccionado) {
-        const variante = variantesData.find(v =>
-          v.color === colorSeleccionado && v.talle === talle
-        );
-
-        if (variante && variante.stock > 0) {
-          btn.classList.remove('talle-sin-stock');
-          btn.classList.add('talle-disponible');
-          btn.disabled = false;
-        } else {
-          btn.classList.remove('talle-disponible');
-          btn.classList.add('talle-sin-stock');
-          btn.disabled = true;
-        }
-      } else {
-        const tieneStock = variantesData.some(v => v.talle === talle && v.stock > 0);
-
-        if (tieneStock) {
-          btn.classList.remove('talle-sin-stock');
-          btn.classList.add('talle-disponible');
-          btn.disabled = false;
-        } else {
-          btn.classList.remove('talle-disponible');
-          btn.classList.add('talle-sin-stock');
-          btn.disabled = true;
-        }
-      }
-    });
-  }
-
-  function actualizarDisponibilidadColores() {
-    const colorBtns = document.querySelectorAll('.color-option');
-
-    colorBtns.forEach(btn => {
-      const color = btn.dataset.color;
-
-      if (talleSeleccionado) {
-        const variante = variantesData.find(v =>
-          v.color === color && v.talle === talleSeleccionado
-        );
-
-        if (variante && variante.stock > 0) {
-          btn.classList.remove('color-sin-stock');
-          btn.disabled = false;
-        } else {
-          btn.classList.add('color-sin-stock');
-          btn.disabled = true;
-        }
-      } else {
-        const tieneStock = variantesData.some(v => v.color === color && v.stock > 0);
-
-        if (tieneStock) {
-          btn.classList.remove('color-sin-stock');
-          btn.disabled = false;
-        } else {
-          btn.classList.add('color-sin-stock');
-          btn.disabled = true;
-        }
-      }
-    });
-  }
-
-  function actualizarInfoVariante() {
-    const btnAgregar = document.getElementById('btn-agregar');
-    const infoPrecio = document.getElementById('info-precio');
-    const stockInfo = document.getElementById('stock-info');
-    const sinStockInfo = document.getElementById('sin-stock-info');
-    const stockText = document.getElementById('stock-text');
-
-    if (!colorSeleccionado || !talleSeleccionado) {
-      infoPrecio.innerHTML = '<span class="text-secondary" style="font-size: 1.2rem;">Seleccioná opciones</span>';
-      stockInfo.style.display = 'none';
-      sinStockInfo.style.display = 'none';
-      btnAgregar.classList.add('btn-add-cart-disabled');
-      btnAgregar.disabled = true;
-      btnAgregar.setAttribute('data-variante-id', '');
-      return;
-    }
-
-    const variante = variantesData.find(v =>
-      v.color === colorSeleccionado && v.talle === talleSeleccionado
-    );
-
-    if (variante) {
-      infoPrecio.textContent = `$${variante.precio}`;
-
-      if (variante.stock > 0) {
-        stockText.textContent = `${variante.stock} disponibles`;
-        stockInfo.style.display = 'block';
-        sinStockInfo.style.display = 'none';
-        btnAgregar.classList.remove('btn-add-cart-disabled');
-        btnAgregar.disabled = false;
-        btnAgregar.setAttribute('data-variante-id', variante.id);
-      } else {
-        stockInfo.style.display = 'none';
-        sinStockInfo.style.display = 'block';
-        btnAgregar.classList.add('btn-add-cart-disabled');
-        btnAgregar.disabled = true;
-        btnAgregar.setAttribute('data-variante-id', '');
-      }
-    }
-  }
-
-  colorContainer.addEventListener('click', (e) => {
-    const colorBtn = e.target.closest('.color-option');
-    if (!colorBtn || colorBtn.disabled) return;
-
-    const nuevoColor = colorBtn.dataset.color;
-    let colorDesmarcado = false;
-
-    // Verificar si ya está seleccionado para desmarcar
-    if (colorSeleccionado === nuevoColor) {
-      colorSeleccionado = null;
-      colorBtn.classList.remove('color-selected');
-      colorDesmarcado = true;
-    } else {
-      // Marcar nuevo color
-      document.querySelectorAll('.color-option').forEach(btn => {
-        btn.classList.remove('color-selected');
-      });
-      colorBtn.classList.add('color-selected');
-      colorSeleccionado = nuevoColor;
-    }
-
-    // Actualizar carrusel solo si se seleccionó un color, o si se desmarcó y queremos volver a las generales
-    if (colorSeleccionado || colorDesmarcado) {
-      actualizarCarrusel(colorSeleccionado);
-    }
-    
-    // Si se desmarca el color, el talle seleccionado puede dejar de ser válido
-    if (colorDesmarcado) {
-        talleSeleccionado = null;
-        document.querySelectorAll('.talle-option').forEach(btn => {
-            btn.classList.remove('talle-selected');
-        });
-    }
-
-    actualizarDisponibilidadTalles();
-    actualizarInfoVariante();
-  });
-
-  talleContainer.addEventListener('click', (e) => {
-    const talleBtn = e.target.closest('.talle-option');
-    if (!talleBtn || talleBtn.disabled) return;
-
-    const nuevoTalle = talleBtn.dataset.talle;
-    let talleDesmarcado = false;
-
-    // Verificar si ya está seleccionado para desmarcar
-    if (talleSeleccionado === nuevoTalle) {
-      talleSeleccionado = null;
-      talleBtn.classList.remove('talle-selected');
-      talleDesmarcado = true;
-    } else {
-      // Marcar nuevo talle
-      document.querySelectorAll('.talle-option').forEach(btn => {
-        btn.classList.remove('talle-selected');
-      });
-      talleBtn.classList.add('talle-selected');
-      talleSeleccionado = nuevoTalle;
-    }
-    
-    // Si se desmarca el talle, el color seleccionado puede dejar de ser válido
-    if (talleDesmarcado) {
-        colorSeleccionado = null;
-        document.querySelectorAll('.color-option').forEach(btn => {
-            btn.classList.remove('color-selected');
-        });
-        actualizarCarrusel(null); // Volver a imágenes generales
-    }
-
-    actualizarDisponibilidadColores();
-    actualizarInfoVariante();
-  });
-
-  actualizarDisponibilidadTalles();
-  actualizarDisponibilidadColores();
-
-  document.getElementById('btn-agregar').addEventListener('click', async function () {
-    const varianteId = this.getAttribute('data-variante-id');
-
-    if (!varianteId) return;
-
+  const btn = $('[data-add]');
+  if (btn) btn.addEventListener('click', async () => {
+    const v = variante();
+    if (!v) return;
+    btn.disabled = true;
+    const body = new FormData();
+    body.append('qty', $('[data-qty-input]').value || 1);
     try {
-      const res = await fetch(`/cart/add/${varianteId}/`, {
-        method: 'POST',
-        headers: {
-          'X-CSRFToken': '{{ csrf_token }}',
-          'X-Requested-With': 'XMLHttpRequest'
-        }
+      const r = await fetch(urlAgregar.replace('/0/', '/' + v.id + '/'), {
+        method: 'POST', body, headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' },
       });
-
-      const data = await res.json();
-
-      if (data.success) {
-        // 👉 Actualizar el número del carrito sin recargar
-        const countEl = document.getElementById('cart-count');
-        if (countEl && typeof data.total_items === 'number') {
-          countEl.textContent = data.total_items;
-        }
-        // (Opcional) Sin cartel verde ni alerts
-      } else {
-        alert('❌ No se pudo agregar el producto');
-      }
-    } catch (error) {
-      console.error('Error al agregar al carrito:', error);
-      alert('❌ Error al agregar el producto');
-    }
+      const data = await r.json();
+      if (data.success) { rayoToast('Agregaste el producto al carrito'); rayoCartCount(data.total_items); }
+      else rayoToast(data.error || 'No se pudo agregar', 'error');
+    } catch (e) { rayoToast('No se pudo agregar al carrito', 'error'); }
+    btn.disabled = false;
   });
+
+  // Si hay un solo talle, lo elegimos solo
+  if (new Set(variantes.map(v => v.talle)).size === 1 && variantes.length) talle = variantes[0].talle;
+  galeria(); refrescar();
+})();
 </script>
 {% endblock %}

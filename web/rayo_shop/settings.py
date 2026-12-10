@@ -69,6 +69,7 @@ INSTALLED_APPS = [
     "aplications.catalog",
     "aplications.cart",
     "aplications.orders",
+    "aplications.panel",
     "aplications.payments",
     "aplications.reports",
     "aplications.auditoria",
@@ -103,6 +104,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "core.context_processors.carousel_slides",
                 "core.context_processors.layout_meta",
+                "core.context_processors.tienda",
             ],
         },
     },
@@ -134,7 +136,6 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
-LOGIN_URL = "/accounts/login/"
 LOGIN_REDIRECT_URL = "/"
 
 # -----------------------------------------------------------
@@ -233,8 +234,51 @@ TRANSFERENCIA = {
     "contacto": env("TRANSFER_CONTACTO", default=""),
 }
 
+# Descuento (en %) para quien paga por transferencia. 0 = sin descuento.
+DESCUENTO_TRANSFERENCIA = env.int("DESCUENTO_TRANSFERENCIA", default=0)
+
 # -----------------------------------------------------------
-# Jazzmin - panel administrativo
+# Datos de la tienda (pie de página, "Sobre nosotros", contacto)
+# -----------------------------------------------------------
+TIENDA = {
+    "nombre": "Rayo Indumentaria",
+    "whatsapp": env("TIENDA_WHATSAPP", default=""),  # ej: 5491155551234 (sin + ni espacios)
+    "instagram": env("TIENDA_INSTAGRAM", default=""),  # ej: rayo.indumentaria (sin @)
+    "email": env("TIENDA_EMAIL", default=""),
+    "direccion": env("TIENDA_DIRECCION", default=""),
+    "horarios": env("TIENDA_HORARIOS", default=""),
+    "desde": env("TIENDA_DESDE", default=""),  # año en que arrancó la marca
+    # Avisos de la barra roja de arriba, separados por "|"
+    "avisos": [a.strip() for a in env(
+        "TIENDA_AVISOS",
+        default="Envíos a todo el país|Pagá con Mercado Pago o transferencia|Cambios dentro de los 10 días",
+    ).split("|") if a.strip()],
+}
+
+# -----------------------------------------------------------
+# Email (recuperar contraseña). Sin EMAIL_URL los mails se muestran en la consola.
+# Ejemplo Gmail: EMAIL_URL=submission://usuario%40gmail.com:clave_de_aplicacion@smtp.gmail.com:587
+# -----------------------------------------------------------
+_email = env.email_url_config(env("EMAIL_URL", default="") or "consolemail://")
+EMAIL_BACKEND = _email["EMAIL_BACKEND"]
+EMAIL_HOST = _email.get("EMAIL_HOST", "")
+EMAIL_PORT = _email.get("EMAIL_PORT", 25)
+EMAIL_HOST_USER = _email.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = _email.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = _email.get("EMAIL_USE_TLS", False)
+EMAIL_USE_SSL = _email.get("EMAIL_USE_SSL", False)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Rayo Indumentaria <no-responder@rayo.local>")
+
+# -----------------------------------------------------------
+# Accesos
+# -----------------------------------------------------------
+LOGIN_URL = "accounts:login"
+# El admin técnico de Django queda en una dirección poco obvia. El dueño de la
+# tienda usa el panel propio (/panel/), al que entra con su email desde el login.
+ADMIN_URL = env("ADMIN_URL", default="gestion-interna/").strip("/") + "/"
+
+# -----------------------------------------------------------
+# Jazzmin - admin técnico de Django
 # -----------------------------------------------------------
 JAZZMIN_SETTINGS = {
     "site_title": "Panel Rayo Indumentaria",
@@ -248,6 +292,7 @@ JAZZMIN_SETTINGS = {
     "navigation_expanded": True,
     "topmenu_links": [
         {"name": "Inicio", "url": "admin:index", "icon": "fas fa-home"},
+        {"name": "Panel de la tienda", "url": "/panel/", "icon": "fas fa-store"},
         {"name": "Ver sitio", "url": "/", "icon": "fas fa-globe"},
         {"name": "Reportes", "url": "/reports/", "icon": "fas fa-chart-line"},
     ],

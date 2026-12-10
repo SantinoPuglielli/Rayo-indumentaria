@@ -23,7 +23,7 @@ SESION_PEDIDO_MP = "pedido_mp_pendiente"
 
 def _direccion(user):
     perfil = PerfilUsuario.objects.filter(usuario=user).first()
-    return perfil.direccion if perfil and perfil.direccion else ""
+    return perfil.direccion_completa if perfil else ""
 
 
 def _vaciar_carrito(request):

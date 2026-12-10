@@ -1,0 +1,25 @@
+{% extends 'panel/_base.html' %}
+{% block title %}Categorías{% endblock %}
+{% block content %}
+<div class="adm-title"><div><div class="crumbs">Tienda <i class="bi bi-chevron-right"></i> Categorías</div><h1>Categorías</h1><p>Las categorías principales aparecen en el menú de la tienda.</p></div></div>
+<div class="pform">
+  <div class="box-w" style="padding:14px 12px 6px">
+    <table class="tbl"><tr><th>Nombre</th><th class="hide-sm">Dentro de</th><th>Productos</th><th></th></tr>
+      {% for c in cats %}
+      <tr><td><form method="post" class="cat-row">{% csrf_token %}<input type="hidden" name="accion" value="renombrar"><input type="hidden" name="id" value="{{ c.id }}"><input class="input" name="nombre" value="{{ c.nombre }}"><button class="btn btn-line btn-xs" type="submit">Guardar</button></form></td>
+        <td class="hide-sm muted">{{ c.categoria_padre.nombre|default:"— (principal)" }}</td>
+        <td><a href="{% url 'panel:productos' %}?categoria={{ c.id }}">{{ c.n }}</a></td>
+        <td><div class="row-acts">{% if not c.n %}<form method="post" class="inline" data-confirm="¿Eliminar la categoría {{ c.nombre }}?">{% csrf_token %}<input type="hidden" name="accion" value="eliminar"><input type="hidden" name="id" value="{{ c.id }}"><button class="danger" type="submit" title="Eliminar"><i class="bi bi-trash"></i></button></form>{% endif %}</div></td></tr>
+      {% empty %}<tr><td colspan="4" class="muted">Todavía no hay categorías.</td></tr>{% endfor %}
+    </table>
+  </div>
+  <form class="box-w" method="post">{% csrf_token %}<input type="hidden" name="accion" value="crear">
+    <h3>Nueva categoría</h3><div class="sub">Ej: Remeras, Buzos, Accesorios</div>
+    <div style="display:grid;gap:12px">
+      <div class="field"><label>Nombre</label><input class="input" name="nombre" required></div>
+      <div class="field"><label>Dentro de <small class="muted">(opcional)</small></label><select class="input" name="padre"><option value="">— Es una categoría principal</option>{% for c in cats %}{% if not c.categoria_padre_id %}<option value="{{ c.id }}">{{ c.nombre }}</option>{% endif %}{% endfor %}</select></div>
+      <button class="btn btn-red" type="submit"><i class="bi bi-plus-lg"></i> Crear categoría</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

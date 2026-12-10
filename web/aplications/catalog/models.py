@@ -2,6 +2,22 @@ from django.db import models
 from django.contrib.auth.models import User
 
 
+ORDEN_TALLES = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL", "ÚNICO", "UNICO"]
+
+
+def ordenar_talles(talles):
+    """Ordena talles de ropa (S, M, L...) y numéricos (38, 40...) de forma natural."""
+    def clave(t):
+        t2 = str(t).strip().upper()
+        if t2 in ORDEN_TALLES:
+            return (0, ORDEN_TALLES.index(t2), "")
+        try:
+            return (1, float(t2.replace(",", ".")), "")
+        except ValueError:
+            return (2, 0, t2)
+    return sorted(talles, key=clave)
+
+
 class Categoria(models.Model):
     nombre = models.CharField(max_length=100, unique=True)
     categoria_padre = models.ForeignKey(
@@ -46,6 +62,12 @@ class Producto(models.Model):
         verbose_name="Color"
     )
 
+    # Publicación (se manejan desde el panel)
+    visible = models.BooleanField("Visible en la tienda", default=True)
+    es_nuevo = models.BooleanField("Marcar como nuevo", default=False)
+    destacado = models.BooleanField("Destacado en el inicio", default=False)
+    fecha_alta = models.DateTimeField("Fecha de alta", auto_now_add=True, null=True)
+
     # 🔥 Campos internos (solo para uso del sistema)
     clics = models.PositiveIntegerField(default=0)
     agregados_carrito = models.PositiveIntegerField(default=0)
@@ -60,6 +82,33 @@ class Producto(models.Model):
 
     def __str__(self):
         return self.nombre
+
+    @property
+    def precio_desde(self):
+        """Precio más bajo entre sus variantes (lo que se muestra en las tarjetas)."""
+        precios = [v.precio_venta for v in self.variantes.all()]
+        return min(precios) if precios else None
+
+    @property
+    def stock_total(self):
+        return sum(v.stock for v in self.variantes.all())
+
+    @property
+    def colores(self):
+        """Lista ordenada de nombres de color de sus variantes."""
+        vistos = []
+        for v in self.variantes.all():
+            if v.color not in vistos:
+                vistos.append(v.color)
+        return vistos
+
+    @property
+    def talles(self):
+        vistos = []
+        for v in self.variantes.all():
+            if v.talle not in vistos:
+                vistos.append(v.talle)
+        return ordenar_talles(vistos)
 
     def popularidad(self):
         return self.clics + (self.agregados_carrito * 2) + (self.compras * 3) + (self.favoritos * 2)

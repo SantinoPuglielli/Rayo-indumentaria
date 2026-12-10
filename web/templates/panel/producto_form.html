@@ -1,0 +1,225 @@
+{% extends 'panel/_base.html' %}
+{% load static rayo %}
+{% block title %}{% if producto %}Editar {{ producto.nombre }}{% else %}Nuevo producto{% endif %}{% endblock %}
+{% block top_btn %}{% endblock %}
+{% block content %}
+<div class="adm-title"><div><div class="crumbs"><a href="{% url 'panel:productos' %}">Productos</a> <i class="bi bi-chevron-right"></i> {% if producto %}Editar{% else %}Nuevo{% endif %}</div>
+  <h1>{% if producto %}{{ producto.nombre }}{% else %}Nuevo producto{% endif %}</h1>
+  <p>Completá los pasos. Las variantes se arman solas cuando elegís talles y colores.</p></div>
+  {% if producto %}<div class="acts"><a class="btn btn-line" href="{% url 'catalog:detail' producto.pk %}" target="_blank"><i class="bi bi-box-arrow-up-right"></i> Ver en la tienda</a></div>{% endif %}
+</div>
+
+{% if errores %}<div class="adm-errores"><b>Revisá estos datos:</b><ul>{% for e in errores %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+
+<form method="post" enctype="multipart/form-data" data-pform>{% csrf_token %}
+<div class="pform">
+  <div>
+    <div class="box-w"><h3><span class="l"><span class="step">1</span>Información básica</span></h3><div class="sub">Lo que ve el cliente en la ficha del producto.</div>
+      <div class="form-grid">
+        <div class="field full"><label for="f_nombre">Nombre del producto</label><input class="input" id="f_nombre" name="nombre" value="{% if datos %}{{ datos.nombre }}{% else %}{{ producto.nombre|default:'' }}{% endif %}" required data-prev-name placeholder="Ej: Buzo básico con capucha"></div>
+        <div class="field full"><label for="f_desc">Descripción</label><textarea class="input" id="f_desc" name="descripcion" placeholder="Tela, calce, composición, cuidados…">{% if datos %}{{ datos.descripcion }}{% else %}{{ producto.descripcion|default:'' }}{% endif %}</textarea></div>
+        <div class="field full"><label>Categoría</label>
+          <div class="opts">
+            {% for c in categorias %}<label class="opt"><input type="radio" name="categoria" value="{{ c.id }}" data-cat-name="{{ c.nombre }}" {% if datos %}{% if datos.categoria == c.id|stringformat:'s' %}checked{% endif %}{% elif producto.categoria_id == c.id %}checked{% endif %}>{{ c.nombre }}</label>{% endfor %}
+          </div>
+          <div class="opt-new"><input class="input" name="nueva_categoria" placeholder="+ Nueva categoría" value="{{ datos.nueva_categoria|default:'' }}"><span class="muted" style="font-size:13px">Si escribís una, se crea y se usa esa.</span></div>
+        </div>
+      </div></div>
+
+    <div class="box-w"><h3><span class="l"><span class="step">2</span>Talles</span><small>Tocá para elegir</small></h3><div class="sub">Elegí todos los talles en los que viene este producto.</div>
+      <div class="opts" data-talles>{% for t in todos_talles %}<label class="opt size"><input type="checkbox" name="talles" value="{{ t }}" {% if t in sel_talles %}checked{% endif %}>{{ t }}</label>{% endfor %}</div>
+      <div class="opt-new"><input class="input" name="talle_nuevo" maxlength="10" placeholder="+ Otro talle (ej: 42)" data-talle-nuevo></div>
+      <div class="sel-note"><i class="bi bi-check-circle-fill" style="color:#16a34a"></i> Seleccionados: <b data-sel-talles>—</b></div></div>
+
+    <div class="box-w"><h3><span class="l"><span class="step">3</span>Colores</span><small>Tocá para elegir</small></h3><div class="sub">Los mismos colores que después aparecen en los filtros de la tienda.</div>
+      <div class="opts" data-colores>{% for nombre, hexa in colores_db.items %}<label class="opt"><input type="checkbox" name="colores" value="{{ nombre }}" data-hex="{{ hexa }}" {% if nombre in sel_colores %}checked{% endif %}><i class="sw" style="background:{{ hexa }}"></i>{{ nombre }} <i class="bi bi-check2 ck"></i></label>{% endfor %}</div>
+      <div class="opt-new"><input class="input" name="color_nuevo" maxlength="50" placeholder="+ Nuevo color (ej: Bordó)" data-color-nuevo><input type="color" name="color_nuevo_hex" value="#7a1f2b" title="Elegí el tono"></div>
+      <div class="sel-note"><i class="bi bi-check-circle-fill" style="color:#16a34a"></i> Seleccionados: <b data-sel-colores>—</b></div></div>
+
+    <div class="box-w"><h3><span class="l"><span class="step">4</span>Fotos</span></h3><div class="sub">Asigná cada foto a un color para que cambie cuando el cliente elige ese color. Marcá cuál es la principal.</div>
+      <div class="drop" data-drop><span class="ic"><i class="bi bi-cloud-arrow-up"></i></span><div><b data-drop-txt>Arrastrá tus fotos acá o tocá para elegirlas</b><span>JPG, PNG o WEBP · podés subir varias juntas</span></div>
+        <input type="file" name="fotos" accept="image/*" multiple data-fotos></div>
+      <div class="opt-new"><span class="muted" style="font-size:13px">Las fotos nuevas son del color:</span>
+        <select class="input" name="color_fotos_nuevas" data-color-fotos style="width:200px"><option value="">Todos los colores</option></select></div>
+      <div class="photos">
+        {% for img in imagenes %}
+        <div class="ph"><img src="{{ img.imagen.url }}" alt="">
+          <label class="main-r"><input type="radio" name="principal" value="{{ img.pk }}" {% if producto.imagen.name == img.imagen.name %}checked{% endif %}><span class="si">Principal</span><span class="no">Hacer principal</span></label>
+          <label class="x" title="Borrar foto"><input type="checkbox" name="borrar_foto_{{ img.pk }}" value="1"><i class="bi bi-x"></i></label>
+          <select name="color_foto_{{ img.pk }}" data-color-foto data-actual="{{ img.color|default:'' }}"><option value="">Todos los colores</option></select>
+        </div>
+        {% endfor %}
+        <div data-previews style="display:contents"></div>
+      </div>
+      {% if not imagenes %}<input type="hidden" name="principal" value="primera">{% endif %}
+    </div>
+
+    <div class="box-w" id="stock"><h3><span class="l"><span class="step">5</span>Stock y precios</span><small data-n-variantes>0 variantes</small></h3><div class="sub">Hay una fila por cada combinación de color y talle. Usá la primera fila para completar todas de una vez.</div>
+      <table class="tbl vtbl">
+        <thead><tr><th>Talle</th><th>Stock</th><th class="hide-sm">Precio de compra</th><th>Precio de venta</th><th class="hide-sm" style="text-align:right">Margen</th></tr></thead>
+        <tbody>
+          <tr class="all"><td style="font-size:12px;font-weight:700">Todas</td><td><input class="input" type="number" min="0" placeholder="—" style="width:90px" data-all="stock"></td><td class="hide-sm"><div class="input-pre"><span>$</span><input class="input" type="number" min="0" step="1" placeholder="0" data-all="compra"></div></td><td><div class="input-pre"><span>$</span><input class="input" type="number" min="0" step="1" placeholder="0" data-all="venta"></div></td><td class="hide-sm" style="text-align:right"><button class="btn btn-red btn-sm" type="button" style="height:36px;font-size:13px" data-aplicar>Aplicar</button></td></tr>
+        </tbody>
+        <tbody data-variantes></tbody>
+      </table>
+      <p class="muted" data-sin-variantes style="font-size:14px;padding:14px 4px 4px">Elegí al menos un talle y un color para cargar el stock.</p>
+    </div>
+  </div>
+
+  <div class="pform-side" style="position:sticky;top:100px">
+    <div class="box-w"><h3>Vista previa</h3><div class="sub">Así se ve en la tienda</div>
+      <div class="preview-card"><div class="media"><img src="{% if producto.imagen %}{{ producto.imagen.url }}{% else %}{% static 'img/placeholder.png' %}{% endif %}" alt="" data-prev-img {% if not producto.imagen %}style="object-fit:contain;padding:40px;background:#1a1a1a"{% endif %}><span class="chip" data-prev-nuevo style="position:absolute;top:10px;left:10px;background:var(--red);font-size:11px;font-weight:700;padding:5px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.08em;color:#fff">Nuevo</span></div>
+        <div class="info"><div class="row"><div><div class="name" data-prev-nombre>{{ producto.nombre|default:"Nombre del producto" }}</div><div class="cat-name" data-prev-cat>{{ producto.categoria.nombre|default:"Categoría" }}</div></div><div class="price" data-prev-precio>$0</div></div>
+        <div class="dots" data-prev-dots></div></div></div></div>
+    <div class="box-w"><h3>Publicación</h3>
+      <label class="set-row toggle-row" style="color:inherit"><div><b>Visible en la tienda</b><span>Los clientes pueden verlo y comprarlo</span></div><input type="checkbox" name="visible" value="1" {% if datos %}{% if datos.visible %}checked{% endif %}{% elif not producto or producto.visible %}checked{% endif %}><span class="toggle"></span></label>
+      <label class="set-row toggle-row" style="color:inherit"><div><b>Marcar como nuevo</b><span>Muestra la etiqueta “Nuevo”</span></div><input type="checkbox" name="es_nuevo" value="1" data-nuevo {% if datos %}{% if datos.es_nuevo %}checked{% endif %}{% elif not producto or producto.es_nuevo %}checked{% endif %}><span class="toggle"></span></label>
+      <label class="set-row toggle-row" style="color:inherit"><div><b>Destacado en el inicio</b><span>Aparece primero en “Favoritos de la semana”</span></div><input type="checkbox" name="destacado" value="1" {% if datos %}{% if datos.destacado %}checked{% endif %}{% elif producto.destacado %}checked{% endif %}><span class="toggle"></span></label>
+    </div>
+    <div class="box-w"><h3>Resumen</h3>
+      <div class="sum-list" style="margin-top:14px"><div><span>Talles</span><b data-r-talles>0</b></div><div><span>Colores</span><b data-r-colores>0</b></div><div><span>Variantes</span><b data-r-variantes>0</b></div><div class="tot"><span style="color:#141414">Stock total</span><b data-r-stock>0 unidades</b></div></div></div>
+  </div>
+</div>
+<div class="sticky-save"><span class="muted"><i class="bi bi-info-circle"></i> Los cambios se guardan al tocar el botón.</span>
+  <a class="btn btn-line" href="{% url 'panel:productos' %}">Cancelar</a>
+  <button class="btn btn-line" type="submit" name="seguir" value="1">Guardar y seguir</button>
+  <button class="btn btn-red" type="submit"><i class="bi bi-check2"></i> {% if producto %}Guardar cambios{% else %}Publicar producto{% endif %}</button></div>
+</form>
+{{ variantes|json_script:"variantes-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const form = document.querySelector('[data-pform]');
+  const datos = JSON.parse(document.getElementById('variantes-data').textContent);
+  const $ = s => form.querySelector(s);
+  const $$ = s => [...form.querySelectorAll(s)];
+  const ars = n => '$' + Math.round(+n || 0).toLocaleString('es-AR');
+  const ORDEN = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'ÚNICO', 'UNICO'];
+
+  function talles() {
+    const t = $$('[data-talles] input:checked').map(i => i.value);
+    const nuevo = $('[data-talle-nuevo]').value.trim();
+    if (nuevo && !t.includes(nuevo)) t.push(nuevo);
+    return t;
+  }
+  function colores() {
+    const c = $$('[data-colores] input:checked').map(i => ({ n: i.value, h: i.dataset.hex }));
+    const nuevo = $('[data-color-nuevo]').value.trim();
+    if (nuevo && !c.some(x => x.n === nuevo)) c.push({ n: nuevo, h: form.color_nuevo_hex.value });
+    return c;
+  }
+  // Guarda lo que se escribió en la tabla para no perderlo al rearmarla
+  function leerTabla() {
+    $$('[data-variantes] input[name]').forEach(i => {
+      const m = i.name.match(/^(stock|compra|venta)\[(.*)\]$/);
+      if (m) { datos[m[2]] = datos[m[2]] || {}; datos[m[2]][m[1]] = i.value; }
+    });
+  }
+  function celda(campo, clave, valor, extra) {
+    const input = document.createElement('input');
+    input.className = 'input'; input.type = 'number'; input.min = '0'; input.step = '1';
+    input.name = `${campo}[${clave}]`; input.value = valor ?? '';
+    if (campo === 'venta') input.required = true;
+    if (extra) input.style.cssText = extra;
+    return input;
+  }
+  function armarTabla() {
+    leerTabla();
+    const tb = $('[data-variantes]');
+    tb.innerHTML = '';
+    const ts = talles(), cs = colores();
+    cs.forEach(c => {
+      const g = document.createElement('tr'); g.className = 'cg';
+      g.innerHTML = `<td colspan="5"><span class="sw" style="background:${c.h}"></span></td>`;
+      g.querySelector('td').append(`${c.n} · ${ts.length} talle${ts.length === 1 ? '' : 's'}`);
+      tb.append(g);
+      ts.forEach(t => {
+        const clave = `${c.n}|${t}`, d = datos[clave] || {};
+        const tr = document.createElement('tr');
+        const td = (...nodes) => { const x = document.createElement('td'); x.append(...nodes); return x; };
+        const sz = document.createElement('span'); sz.className = 'sz'; sz.textContent = t;
+        const pre = inp => { const w = document.createElement('div'); w.className = 'input-pre'; const s = document.createElement('span'); s.textContent = '$'; w.append(s, inp); return w; };
+        const stock = celda('stock', clave, d.stock ?? '', 'width:90px');
+        const compra = celda('compra', clave, d.compra ?? '');
+        const venta = celda('venta', clave, d.venta ?? '');
+        const margen = document.createElement('span'); margen.className = 'margin';
+        const tdC = td(pre(compra)); tdC.className = 'hide-sm';
+        const tdM = td(margen); tdM.className = 'hide-sm'; tdM.style.textAlign = 'right';
+        tr.append(td(sz), td(stock), tdC, td(pre(venta)), tdM);
+        tb.append(tr);
+      });
+    });
+    $('[data-sin-variantes]').hidden = ts.length && cs.length;
+    resumen();
+  }
+  function resumen() {
+    const ts = talles(), cs = colores();
+    $('[data-sel-talles]').textContent = ts.join(', ') || '—';
+    $('[data-sel-colores]').textContent = cs.map(c => c.n).join(', ') || '—';
+    $('[data-r-talles]').textContent = ts.length;
+    $('[data-r-colores]').textContent = cs.length;
+    const n = ts.length * cs.length;
+    $('[data-r-variantes]').textContent = n;
+    $('[data-n-variantes]').textContent = `${n} variante${n === 1 ? '' : 's'}`;
+    let stock = 0, precios = [];
+    $$('[data-variantes] tr').forEach(tr => {
+      const s = tr.querySelector('input[name^=stock]'), c = tr.querySelector('input[name^=compra]'), v = tr.querySelector('input[name^=venta]'), m = tr.querySelector('.margin');
+      if (!s) return;
+      stock += +s.value || 0;
+      if (+v.value) precios.push(+v.value);
+      if (m) { const pc = +c.value, pv = +v.value; m.textContent = pv && pc ? Math.round((pv - pc) / pv * 100) + '%' : '—'; }
+    });
+    $('[data-r-stock]').textContent = `${stock} unidad${stock === 1 ? '' : 'es'}`;
+    $('[data-prev-precio]').textContent = precios.length ? ars(Math.min(...precios)) : '$0';
+    $('[data-prev-dots]').innerHTML = cs.map((c, i) => `<span class="dot${i ? '' : ' sel'}" style="background:${c.h}"></span>`).join('');
+    // Selects de color de las fotos
+    $$('[data-color-foto], [data-color-fotos]').forEach(sel => {
+      const actual = sel.dataset.actual ?? sel.value;
+      sel.innerHTML = '<option value="">Todos los colores</option>';
+      cs.forEach(c => { const o = new Option(c.n, c.n); sel.add(o); });
+      if (actual && !cs.some(c => c.n === actual)) sel.add(new Option(actual, actual));
+      sel.value = actual; delete sel.dataset.actual;
+    });
+  }
+
+  form.addEventListener('change', e => {
+    if (e.target.closest('[data-talles], [data-colores]') || e.target.matches('[data-talle-nuevo], [data-color-nuevo], [name=color_nuevo_hex]')) armarTabla();
+    else resumen();
+    if (e.target.name === 'categoria') $('[data-prev-cat]').textContent = e.target.dataset.catName;
+    if (e.target.matches('[data-nuevo]')) $('[data-prev-nuevo]').hidden = !e.target.checked;
+  });
+  form.addEventListener('input', e => {
+    if (e.target.matches('[data-variantes] input')) resumen();
+    if (e.target.matches('[data-prev-name]')) $('[data-prev-nombre]').textContent = e.target.value || 'Nombre del producto';
+  });
+  $('[data-aplicar]').addEventListener('click', () => {
+    ['stock', 'compra', 'venta'].forEach(campo => {
+      const v = $(`[data-all=${campo}]`).value;
+      if (v !== '') $$(`[data-variantes] input[name^=${campo}]`).forEach(i => { i.value = v; });
+    });
+    resumen();
+  });
+  // Vista previa de fotos nuevas
+  const files = $('[data-fotos]');
+  files.addEventListener('change', () => {
+    const cont = $('[data-previews]');
+    cont.innerHTML = '';
+    [...files.files].forEach((f, i) => {
+      const d = document.createElement('div'); d.className = 'ph';
+      const img = document.createElement('img'); img.src = URL.createObjectURL(f);
+      const tag = document.createElement('span'); tag.className = 'main'; tag.textContent = 'Nueva';
+      d.append(img, tag); cont.append(d);
+      if (i === 0 && !form.querySelector('input[name=principal]:checked')) { const p = $('[data-prev-img]'); p.src = img.src; p.style.cssText = ''; }
+    });
+    $('[data-drop]').classList.toggle('has', files.files.length > 0);
+    $('[data-drop-txt]').textContent = files.files.length ? `${files.files.length} foto${files.files.length === 1 ? '' : 's'} para subir` : 'Arrastrá tus fotos acá o tocá para elegirlas';
+  });
+  // Al elegir la principal se actualiza la vista previa
+  $$('input[name=principal]').forEach(r => r.addEventListener('change', () => { const p = $('[data-prev-img]'); p.src = r.closest('.ph').querySelector('img').src; p.style.cssText = ''; }));
+  const nuevo = $('[data-nuevo]'); $('[data-prev-nuevo]').hidden = !nuevo.checked;
+  armarTabla();
+})();
+</script>
+{% endblock %}

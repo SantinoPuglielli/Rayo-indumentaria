@@ -1,11 +1,10 @@
 {% extends 'core/base.html' %}
+{% block title %}No se pudo completar el pago{% endblock %}
 {% block content %}
-<div class="container text-center mt-5 text-light">
-  <h2 class="text-danger"><i class="bi bi-x-circle"></i> El pago no se completó</h2>
-  <p>El pago fue rechazado o cancelado. Tus productos siguen en el carrito para que lo intentes de nuevo.</p>
-  <div class="d-flex justify-content-center gap-2 mt-3">
-    <a href="{% url 'cart:view' %}" class="btn btn-danger">Volver al carrito</a>
-    <a href="/" class="btn btn-outline-light">Volver al inicio</a>
-  </div>
-</div>
+<div class="wrap"><div class="result">
+  <span class="ico bad"><i class="bi bi-x-lg"></i></span>
+  <h1>No se completó el pago</h1>
+  <p>El pago fue rechazado o se canceló. No se te cobró nada. Tus productos siguen en el carrito para que lo intentes de nuevo o elijas transferencia.</p>
+  <div class="acts"><a class="btn btn-red" href="{% url 'cart:view' %}">Volver al carrito</a><a class="btn btn-ghost" href="{% url 'catalog:list' %}">Seguir comprando</a></div>
+</div></div>
 {% endblock %}

@@ -38,3 +38,13 @@ services:
         sync: false
       - key: TRANSFER_CONTACTO
         sync: false
+      - key: DESCUENTO_TRANSFERENCIA
+        value: "10"
+      - key: TIENDA_WHATSAPP
+        sync: false
+      - key: TIENDA_INSTAGRAM
+        sync: false
+      - key: TIENDA_EMAIL
+        sync: false
+      - key: EMAIL_URL
+        sync: false

@@ -1,14 +1,12 @@
 {% extends 'core/base.html' %}
+{% load rayo %}
+{% block title %}¡Pago aprobado!{% endblock %}
 {% block content %}
-<div class="container text-center mt-5 text-light">
-  <h2 class="text-success"><i class="bi bi-check-circle"></i> ¡Pago aprobado!</h2>
-  <p>Tu compra fue procesada correctamente. Gracias por elegir Rayo Indumentaria.</p>
-  {% if pedido %}<p class="text-secondary">Número de pedido: <strong>#{{ pedido.id }}</strong></p>{% endif %}
-  <div class="d-flex justify-content-center gap-2 mt-3">
-    {% if pedido and user.is_authenticated %}
-    <a href="{% url 'orders:detalle_pedido' pedido.id %}" class="btn btn-danger">Ver mi pedido</a>
-    {% endif %}
-    <a href="/" class="btn btn-outline-light">Volver al inicio</a>
-  </div>
-</div>
+<div class="wrap"><div class="result">
+  <span class="ico ok"><i class="bi bi-check-lg"></i></span>
+  {% if pedido %}<span class="eyebrow">Pedido #{{ pedido.pk }}</span>{% endif %}
+  <h1 style="margin-top:10px">¡Gracias por tu compra!</h1>
+  <p>Tu pago se aprobó{% if pedido %} y ya estamos preparando tu pedido por {{ pedido.total|ars }}{% endif %}. Te avisamos cuando lo despachemos.</p>
+  <div class="acts"><a class="btn btn-red" href="{% if pedido %}{% url 'orders:detalle_pedido' pedido.pk %}{% else %}{% url 'accounts:mis_pedidos' %}{% endif %}">Ver mi pedido</a><a class="btn btn-ghost" href="{% url 'catalog:list' %}">Seguir comprando</a></div>
+</div></div>
 {% endblock %}

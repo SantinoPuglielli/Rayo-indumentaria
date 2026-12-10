@@ -1,0 +1,8 @@
+<div class="panel" style="margin-top:36px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap">
+  <div><h3 style="font-family:var(--display);font-size:22px;margin:0">¿Necesitás ayuda?</h3><p style="margin:4px 0 0">Escribinos y te respondemos a la brevedad.</p></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    {% if tienda.whatsapp %}<a class="btn btn-red btn-sm" href="https://wa.me/{{ tienda.whatsapp }}" target="_blank" rel="noopener" style="text-decoration:none"><i class="bi bi-whatsapp"></i> WhatsApp</a>{% endif %}
+    {% if tienda.email %}<a class="btn btn-ghost btn-sm" href="mailto:{{ tienda.email }}" style="text-decoration:none"><i class="bi bi-envelope"></i> Email</a>{% endif %}
+    {% if tienda.instagram %}<a class="btn btn-ghost btn-sm" href="https://instagram.com/{{ tienda.instagram }}" target="_blank" rel="noopener" style="text-decoration:none"><i class="bi bi-instagram"></i> Instagram</a>{% endif %}
+  </div>
+</div>

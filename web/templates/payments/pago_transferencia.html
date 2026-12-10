@@ -1,70 +1,32 @@
-{% extends "core/base.html" %}
-{% load static %}
-
+{% extends 'core/base.html' %}
+{% load rayo %}
+{% block title %}Pagá por transferencia{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-lg-8">
-        <div class="card shadow-custom fade-in">
-            <div class="card-body">
-                <h2 class="mb-3 d-flex align-items-center gap-2">
-                    <i class="bi bi-bank"></i>
-                    Pago por transferencia bancaria
-                </h2>
-
-                <p class="text-secondary mb-4">
-                    Tu pedido <strong>#{{ pedido.id }}</strong> fue generado correctamente.
-                </p>
-
-                <div class="mb-4 p-3 rounded" style="background:#0f0f0f;border:1px solid #2a2a2a;">
-                    <h5 class="mb-2">Monto total a transferir</h5>
-                    <h3 class="text-success mb-0">${{ total }}</h3>
-                </div>
-
-                <h5 class="mb-3">Datos para la transferencia</h5>
-
-                <div class="row g-3 mb-4">
-                    <div class="col-md-6">
-                        <div class="p-3 rounded border border-secondary">
-                            <small class="text-muted d-block">CBU</small>
-                            <span class="fw-semibold">{{ cbu }}</span>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="p-3 rounded border border-secondary">
-                            <small class="text-muted d-block">Alias</small>
-                            <span class="fw-semibold">{{ alias }}</span>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="p-3 rounded border border-secondary">
-                            <small class="text-muted d-block">Titular</small>
-                            <span class="fw-semibold">{{ titular }}</span>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="p-3 rounded border border-secondary">
-                            <small class="text-muted d-block">Pedido</small>
-                            <span class="fw-semibold">#{{ pedido.id }}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="alert alert-info border-secondary" style="background:rgba(0,0,0,0.6);color:#e9e9e9;">
-                    Una vez realizada la transferencia, enviá el comprobante{% if contacto %} a <strong>{{ contacto }}</strong>{% else %} por WhatsApp o email{% endif %}
-                    indicando tu número de pedido <strong>#{{ pedido.id }}</strong>. <br>
-                    Luego se confirmará el pago y se actualizará el estado de tu pedido.
-                </div>
-
-                <div class="d-flex flex-column flex-md-row gap-2 mt-4">
-                    <a href="{% url 'catalog:list' %}" class="btn btn-outline-light flex-fill">
-                        <i class="bi bi-shop"></i> Seguir comprando
-                    </a>
-                    <a href="{% url 'accounts:mis_pedidos' %}" class="btn btn-danger flex-fill">
-                        <i class="bi bi-person-circle"></i> Ver mis pedidos
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+<div class="wrap"><div class="result">
+  <span class="ico wait"><i class="bi bi-bank"></i></span>
+  <span class="eyebrow">Pedido #{{ pedido.pk }}</span>
+  <h1 style="margin-top:10px">Pagá por transferencia</h1>
+  {% if pedido.esta_pagado %}
+  <p>¡Ya recibimos tu pago! Podés seguir el pedido desde <a href="{% url 'accounts:mis_pedidos' %}" style="color:#fff;text-decoration:underline">Mis pedidos</a>.</p>
+  {% else %}
+  <p>Transferí el total a esta cuenta. Cuando veamos el dinero confirmamos tu pedido y te avisamos. Tenés 48 horas para hacerlo.</p>
+  {% endif %}
+  <div class="bank">
+    <div><span>Total a transferir</span><b class="price" style="font-size:24px;font-family:var(--display)">{{ total|ars }}</b></div>
+    {% if pedido.descuento %}<div><span>Descuento aplicado</span><b style="color:#4ade80">-{{ pedido.descuento|ars }}</b></div>{% endif %}
+    <div><span>Alias</span><b>{{ alias }}<button class="copy" type="button" data-copy="{{ alias }}" aria-label="Copiar alias"><i class="bi bi-copy"></i></button></b></div>
+    <div><span>CBU / CVU</span><b>{{ cbu }}<button class="copy" type="button" data-copy="{{ cbu }}" aria-label="Copiar CBU"><i class="bi bi-copy"></i></button></b></div>
+    <div><span>Titular</span><b>{{ titular }}</b></div>
+    <div><span>Referencia</span><b>Pedido #{{ pedido.pk }}</b></div>
+  </div>
+  <div class="alert info" style="margin-top:0"><i class="bi bi-info-circle"></i><div>Poné <b>“Pedido #{{ pedido.pk }}”</b> en el concepto de la transferencia{% if contacto %} y mandanos el comprobante a <b>{{ contacto }}</b>{% endif %}. Así lo encontramos más rápido.</div></div>
+  <div class="acts"><a class="btn btn-red" href="{% url 'accounts:mis_pedidos' %}">Ver mis pedidos</a><a class="btn btn-ghost" href="{% url 'catalog:list' %}">Seguir comprando</a></div>
+</div></div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); rayoToast('Copiado'); } catch (e) {}
+  }));
+</script>
 {% endblock %}

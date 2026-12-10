@@ -1,0 +1,61 @@
+{% load static rayo %}<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Panel{% endblock %} · Admin Rayo</title>
+  <link rel="icon" href="{% static 'img/logo.png' %}">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Inter+Tight:wght@700;800;900&display=swap">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/rayo.css' %}">
+  <link rel="stylesheet" href="{% static 'css/panel.css' %}">
+</head>
+<body class="adm">
+<div class="adm-shell">
+  <aside class="adm-side" data-adm-side>
+    <a class="brand" href="{% url 'panel:inicio' %}"><img src="{% static 'img/logo.png' %}" alt=""><div><b>RAYO<i>.</i></b><small>Administración</small></div></a>
+    <div class="adm-group">Tienda</div>
+    <nav class="adm-nav">
+      <a class="{% if seccion == 'inicio' %}on{% endif %}" href="{% url 'panel:inicio' %}"><i class="bi bi-grid-1x2"></i>Inicio</a>
+      <a class="{% if seccion == 'pedidos' %}on{% endif %}" href="{% url 'panel:pedidos' %}"><i class="bi bi-receipt"></i>Pedidos{% if n_pendientes %}<span class="n" title="Transferencias por confirmar">{{ n_pendientes }}</span>{% endif %}</a>
+      <a class="{% if seccion == 'productos' %}on{% endif %}" href="{% url 'panel:productos' %}"><i class="bi bi-tag"></i>Productos</a>
+      <a class="{% if seccion == 'categorias' %}on{% endif %}" href="{% url 'panel:categorias' %}"><i class="bi bi-folder2"></i>Categorías</a>
+      <a class="{% if seccion == 'clientes' %}on{% endif %}" href="{% url 'panel:clientes' %}"><i class="bi bi-people"></i>Clientes</a>
+    </nav>
+    <div class="adm-group">Análisis</div>
+    <nav class="adm-nav">
+      <a class="{% if seccion == 'reportes' %}on{% endif %}" href="{% url 'reports:dashboard' %}"><i class="bi bi-graph-up-arrow"></i>Reportes</a>
+      <a class="{% if seccion == 'registros' %}on{% endif %}" href="{% url 'panel:registros' %}"><i class="bi bi-clock-history"></i>Registro de actividad</a>
+    </nav>
+    <div class="adm-group">Ajustes</div>
+    <nav class="adm-nav">
+      <a class="{% if seccion == 'portada' %}on{% endif %}" href="{% url 'panel:portada' %}"><i class="bi bi-image"></i>Portada del inicio</a>
+      <a href="{% url 'home' %}" target="_blank"><i class="bi bi-box-arrow-up-right"></i>Ver tienda</a>
+    </nav>
+    <div class="adm-user"><span class="avatar">{{ user|iniciales }}</span><div style="min-width:0"><b>{{ user.get_full_name|default:user.username }}</b><span>Administrador</span></div><a href="{% url 'accounts:logout' %}" title="Cerrar sesión" style="margin-left:auto;color:#888"><i class="bi bi-box-arrow-right"></i></a></div>
+  </aside>
+  <main class="adm-main">
+    <div class="adm-top">
+      <button class="adm-ib menu-btn" type="button" data-adm-menu aria-label="Menú"><i class="bi bi-list"></i></button>
+      <form class="adm-search" action="{% url 'panel:pedidos' %}" method="get"><i class="bi bi-search"></i><input name="q" placeholder="Buscar pedido (#número), cliente o email" value="{{ q|default:'' }}" style="border:0;outline:none;background:none;width:100%;font-size:14px"></form>
+      <span class="sp"></span>
+      <a class="adm-ib" href="{% url 'panel:pedidos' %}?estado=pendientes" title="Transferencias por confirmar"><i class="bi bi-bell"></i>{% if n_pendientes %}<span class="dot-n"></span>{% endif %}</a>
+      {% block top_btn %}<a class="btn btn-red" href="{% url 'panel:producto_nuevo' %}"><i class="bi bi-plus-lg"></i><span>Nuevo producto</span></a>{% endblock %}
+    </div>
+    {% if messages %}<div class="adm-msgs">{% for m in messages %}<div class="adm-msg {{ m.tags }}"><i class="bi {% if m.tags == 'error' %}bi-x-circle{% elif m.tags == 'warning' %}bi-exclamation-triangle{% else %}bi-check-circle{% endif %}"></i>{{ m }}</div>{% endfor %}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<script>
+  // Menú lateral en celular
+  const side = document.querySelector('[data-adm-side]');
+  document.querySelector('[data-adm-menu]').addEventListener('click', () => side.classList.toggle('open'));
+  // Confirmaciones antes de acciones importantes
+  document.querySelectorAll('[data-confirm]').forEach(el => el.addEventListener('submit', e => { if (!confirm(el.dataset.confirm)) e.preventDefault(); }));
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

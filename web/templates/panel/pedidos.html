@@ -1,0 +1,32 @@
+{% extends 'panel/_base.html' %}
+{% load rayo %}
+{% block title %}Pedidos{% endblock %}
+{% block content %}
+<div class="adm-title"><div><div class="crumbs">Tienda <i class="bi bi-chevron-right"></i> Pedidos</div><h1>Pedidos</h1><p>Confirmá transferencias y actualizá el estado de cada envío con un clic.</p></div></div>
+<div class="adm-filters">
+  {% for k, label, n in tabs %}<a class="chip-f {% if k == filtro %}on{% endif %} {% if k == 'pendientes' and n %}warn{% endif %}" href="?estado={{ k }}{% if pago %}&pago={{ pago }}{% endif %}">{{ label }} <span class="n">{{ n }}</span></a>{% endfor %}
+  <span style="flex:1"></span>
+  <form method="get"><input type="hidden" name="estado" value="{{ filtro }}">
+    <select class="chip-f" name="pago" onchange="this.form.submit()" style="padding-right:30px"><option value="">Pago: Todos</option><option value="mp" {% if pago == 'mp' %}selected{% endif %}>Mercado Pago</option><option value="tr" {% if pago == 'tr' %}selected{% endif %}>Transferencia</option></select></form>
+</div>
+{% if q %}<p class="muted" style="margin:-4px 0 14px">Resultados para “{{ q }}” · <a href="{% url 'panel:pedidos' %}" style="text-decoration:underline">ver todos</a></p>{% endif %}
+<div class="box-w" style="padding:14px 12px 6px">
+  {% if pedidos %}
+  <div class="tbl-wrap"><table class="tbl">
+    <tr><th>Pedido</th><th>Cliente</th><th class="hide-sm">Fecha</th><th class="hide-sm">Pago</th><th>Total</th><th>Estado</th><th></th></tr>
+    {% for p in pedidos %}
+    <tr class="{% if p.clase_estado == 'pend' and p.metodo_pago.nombre != 'Mercado Pago' %}hl{% endif %}">
+      <td><a href="{% url 'panel:pedido' p.pk %}"><b>#{{ p.pk }}</b></a></td>
+      <td><div class="cli"><b>{{ p.usuario.get_full_name|default:p.usuario.username }}</b><span>{{ p.usuario.email }}</span></div></td>
+      <td class="hide-sm muted">{{ p.fecha|date:"j M · H:i" }}</td>
+      <td class="hide-sm">{% include 'panel/_pago.html' %}</td>
+      <td class="money">{{ p.total|ars }}</td>
+      <td>{% include 'panel/_estado.html' %}</td>
+      <td><div class="row-acts">{% include 'panel/_acciones_pedido.html' %}<a href="{% url 'panel:pedido' p.pk %}" title="Ver detalle"><i class="bi bi-eye"></i></a></div></td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<div class="empty" style="border:0"><i class="bi bi-receipt"></i><h3>No hay pedidos acá</h3></div>{% endif %}
+</div>
+{% if pedidos.paginator.num_pages > 1 %}<div class="pager" style="margin-top:22px">{% for n in pedidos.paginator.page_range %}<a class="{% if n == pedidos.number %}on{% endif %}" href="{% url_con page=n %}">{{ n }}</a>{% endfor %}</div>{% endif %}
+{% endblock %}

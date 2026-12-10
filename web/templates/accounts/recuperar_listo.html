@@ -1,0 +1,6 @@
+{% extends 'accounts/_auth.html' %}
+{% block title %}Contraseña actualizada{% endblock %}
+{% block auth_box %}
+<h1>¡Listo!</h1><p>Ya podés ingresar con tu contraseña nueva.</p>
+<a class="btn btn-red btn-block" href="{% url 'accounts:login' %}">Iniciar sesión</a>
+{% endblock %}

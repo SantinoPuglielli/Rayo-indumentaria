@@ -1,5 +1,7 @@
 from django.contrib import admin
+
 from .models import CarouselSlide
+
 
 @admin.register(CarouselSlide)
 class CarouselSlideAdmin(admin.ModelAdmin):

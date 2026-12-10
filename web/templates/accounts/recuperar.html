@@ -1,0 +1,10 @@
+{% extends 'accounts/_auth.html' %}
+{% block title %}Recuperar contraseña{% endblock %}
+{% block auth_box %}
+<h1>¿Olvidaste tu contraseña?</h1><p>Escribí el email de tu cuenta y te mandamos un link para crear una nueva.</p>
+<form method="post">{% csrf_token %}
+  <div class="field"><label for="id_email">Email</label><input class="input" id="id_email" type="email" name="email" autocomplete="email" required autofocus>{{ form.email.errors }}</div>
+  <button class="btn btn-red btn-block" type="submit">Enviarme el link <i class="bi bi-arrow-right"></i></button>
+</form>
+<div class="auth-foot"><a href="{% url 'accounts:login' %}">Volver a iniciar sesión</a></div>
+{% endblock %}

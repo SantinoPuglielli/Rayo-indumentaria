@@ -1,0 +1,39 @@
+{% extends 'panel/_base.html' %}
+{% load rayo %}
+{% block title %}Productos{% endblock %}
+{% block content %}
+<div class="adm-title"><div><div class="crumbs">Tienda <i class="bi bi-chevron-right"></i> Productos</div><h1>Productos</h1><p>{{ totales.productos }} productos · {{ totales.variantes }} variantes · {{ totales.bajo }} con stock bajo</p></div></div>
+<div class="adm-filters">
+  {% for k, label, n in tabs %}<a class="chip-f {% if k == filtro %}on{% endif %} {% if k == 'bajo' and n %}warn{% endif %}" href="?ver={{ k }}">{{ label }} <span class="n">{{ n }}</span></a>{% endfor %}
+  <span style="flex:1"></span>
+  <form method="get" style="display:flex;gap:8px;flex-wrap:wrap"><input type="hidden" name="ver" value="{{ filtro }}">
+    <input class="chip-f" name="q" value="{{ q }}" placeholder="Buscar producto" style="width:180px;outline:none">
+    <select class="chip-f" name="categoria" onchange="this.form.submit()" style="padding-right:30px"><option value="">Categoría: Todas</option>{% for c in categorias %}<option value="{{ c.id }}" {% if cat == c.id|stringformat:'s' %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}</select>
+    <select class="chip-f" name="orden" onchange="this.form.submit()" style="padding-right:30px"><option value="recientes">Ordenar: Recientes</option><option value="nombre" {% if orden == 'nombre' %}selected{% endif %}>Nombre</option><option value="stock" {% if orden == 'stock' %}selected{% endif %}>Menos stock</option><option value="precio" {% if orden == 'precio' %}selected{% endif %}>Precio</option></select>
+  </form>
+</div>
+<div class="box-w" style="padding:14px 12px 6px">
+  {% if productos %}
+  <div class="tbl-wrap"><table class="tbl">
+    <tr><th>Producto</th><th class="hide-sm">Categoría</th><th class="hide-sm">Talles</th><th class="hide-sm">Colores</th><th>Stock</th><th>Precio</th><th class="hide-sm">Visible</th><th></th></tr>
+    {% for p in productos %}
+    <tr>
+      <td><a class="prod" href="{% url 'panel:producto_editar' p.pk %}">{% if p.imagen %}<img src="{{ p.imagen.url }}" alt="">{% else %}<span style="width:48px;height:58px;border-radius:10px;background:#eee;display:grid;place-items:center;color:#aaa"><i class="bi bi-image"></i></span>{% endif %}<div><b>{{ p.nombre }}</b><span>{{ p.talles|length }} talle{{ p.talles|length|pluralize }} · {{ p.colores|length }} color{{ p.colores|length|pluralize:"es" }}{% if p.es_nuevo %} · Nuevo{% endif %}{% if p.destacado %} · Destacado{% endif %}</span></div></a></td>
+      <td class="hide-sm">{{ p.categoria.nombre }}</td>
+      <td class="hide-sm"><div class="mini-sizes">{% for t in p.talles %}<span>{{ t }}</span>{% endfor %}</div></td>
+      <td class="hide-sm"><div class="mini-dots">{% for c in p.colores %}<i title="{{ c }}" style="background:{{ c|hex_de:colores_hex }}"></i>{% endfor %}</div></td>
+      <td><div class="stockbar {% if not p.stock_t %}out{% elif p.stock_t <= 10 %}low{% endif %}"><b>{% if p.stock_t %}{{ p.stock_t }} u.{% else %}Sin stock{% endif %}</b><div class="tr"><i style="width:{% if p.stock_t > 100 %}100{% else %}{{ p.stock_t|default:0 }}{% endif %}%"></i></div></div></td>
+      <td class="money">{{ p.precio_min|ars }}</td>
+      <td class="hide-sm"><form method="post" action="{% url 'panel:producto_visible' p.pk %}">{% csrf_token %}<input type="hidden" name="volver" value="{{ request.get_full_path }}"><button type="submit" class="toggle {% if p.visible %}on{% endif %}" title="{% if p.visible %}Ocultar{% else %}Publicar{% endif %}" style="padding:0"></button></form></td>
+      <td><div class="row-acts">
+        <a href="{% url 'panel:producto_editar' p.pk %}" title="Editar"><i class="bi bi-pencil"></i></a>
+        <a class="hide-sm" href="{% url 'catalog:detail' p.pk %}" target="_blank" title="Ver en la tienda"><i class="bi bi-box-arrow-up-right"></i></a>
+        <form class="inline hide-sm" method="post" action="{% url 'panel:producto_eliminar' p.pk %}" data-confirm="¿Eliminar {{ p.nombre }}? Si ya tiene ventas, se oculta en lugar de borrarse.">{% csrf_token %}<button class="danger" type="submit" title="Eliminar"><i class="bi bi-trash"></i></button></form>
+      </div></td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<div class="empty" style="border:0"><i class="bi bi-tag"></i><h3>No hay productos acá</h3><a class="btn btn-red" href="{% url 'panel:producto_nuevo' %}">Cargar un producto</a></div>{% endif %}
+</div>
+{% if productos.paginator.num_pages > 1 %}<div class="pager" style="margin-top:22px">{% for n in productos.paginator.page_range %}<a class="{% if n == productos.number %}on{% endif %}" href="{% url_con page=n %}">{{ n }}</a>{% endfor %}</div>{% endif %}
+{% endblock %}

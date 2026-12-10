@@ -1,0 +1,18 @@
+{% extends 'panel/_base.html' %}
+{% load rayo %}
+{% block title %}Clientes{% endblock %}
+{% block content %}
+<div class="adm-title"><div><div class="crumbs">Tienda <i class="bi bi-chevron-right"></i> Clientes</div><h1>Clientes</h1><p>{{ clientes.paginator.count }} cliente{{ clientes.paginator.count|pluralize }} registrado{{ clientes.paginator.count|pluralize }}.</p></div>
+  <form method="get" class="acts"><input class="chip-f" name="q" value="{{ q }}" placeholder="Buscar por nombre o email" style="width:240px;outline:none"></form></div>
+<div class="box-w" style="padding:14px 12px 6px"><div class="tbl-wrap"><table class="tbl">
+  <tr><th>Cliente</th><th class="hide-sm">Teléfono</th><th class="hide-sm">Desde</th><th>Pedidos</th><th>Total comprado</th><th></th></tr>
+  {% for c in clientes %}
+  <tr><td><div class="cli"><b>{{ c.get_full_name|default:c.username }}</b><span>{{ c.email }}</span></div></td>
+    <td class="hide-sm">{{ c.perfil.telefono|default:"—" }}</td>
+    <td class="hide-sm muted">{{ c.date_joined|date:"j M Y" }}</td>
+    <td>{{ c.n_pedidos }}</td><td class="money">{{ c.total|default:0|ars }}</td>
+    <td><div class="row-acts">{% if c.n_pedidos %}<a href="{% url 'panel:pedidos' %}?q={{ c.email|urlencode }}" title="Ver pedidos"><i class="bi bi-receipt"></i></a>{% endif %}<a href="mailto:{{ c.email }}" title="Escribir email"><i class="bi bi-envelope"></i></a></div></td></tr>
+  {% empty %}<tr><td colspan="6" class="muted">No hay clientes{% if q %} que coincidan{% endif %}.</td></tr>{% endfor %}
+</table></div></div>
+{% if clientes.paginator.num_pages > 1 %}<div class="pager" style="margin-top:22px">{% for n in clientes.paginator.page_range %}<a class="{% if n == clientes.number %}on{% endif %}" href="{% url_con page=n %}">{{ n }}</a>{% endfor %}</div>{% endif %}
+{% endblock %}

@@ -1,373 +1,88 @@
 {% extends 'core/base.html' %}
-{% load static %}
-
-{% block hero %}
-<!-- Carousel con mejores efectos visuales -->
-<div id="mainCarousel" class="carousel slide" data-bs-ride="carousel">
-  <div class="carousel-indicators">
-    {% for s in carousel_slides %}
-    {% if forloop.first %}
-    <button type="button" data-bs-target="#mainCarousel" data-bs-slide-to="{{ forloop.counter0 }}"
-      class="active"></button>
-    {% else %}
-    <button type="button" data-bs-target="#mainCarousel" data-bs-slide-to="{{ forloop.counter0 }}"></button>
-    {% endif %}
-    {% endfor %}
-  </div>
-
-  <div class="carousel-inner">
-    {% for s in carousel_slides %}
-    <div class="carousel-item {% if forloop.first %}active{% endif %}">
-      <img src="{{ s.image.url }}" class="d-block w-100" alt="{{ s.title }}"
-        style="max-height: 500px; object-fit: cover;">
-      <div class="carousel-caption d-none d-md-block shadow-custom"
-        style="background:rgba(0,0,0,.7);border-radius:.5rem;padding:1.5rem;">
-        {% if s.title %}<h5 class="fw-bold">{{ s.title }}</h5>{% endif %}
-        {% if s.subtitle %}<p class="mb-3">{{ s.subtitle }}</p>{% endif %}
-        {% if s.button_url %}
-        <a href="{{ s.button_url }}" class="btn btn-primary">
-          {{ s.button_text|default:'Ver más' }}
-        </a>
-        {% endif %}
-      </div>
-    </div>
-    {% empty %}
-    <div class="carousel-item active">
-      <svg width="100%" height="420" preserveAspectRatio="none">
-        <rect width="100%" height="100%" fill="#111" />
-      </svg>
-      <div class="carousel-caption d-none d-md-block"
-        style="background:rgba(0,0,0,.7);border-radius:.5rem;padding:1.5rem;">
-        <h5 class="fw-bold">Subí tus slides desde el admin</h5>
-        <p>Ir a /admin/ → Carousel slides</p>
-      </div>
-    </div>
-    {% endfor %}
-  </div>
-
-  <button class="carousel-control-prev" type="button" data-bs-target="#mainCarousel" data-bs-slide="prev">
-    <span class="carousel-control-prev-icon"></span>
-  </button>
-  <button class="carousel-control-next" type="button" data-bs-target="#mainCarousel" data-bs-slide="next">
-    <span class="carousel-control-next-icon"></span>
-  </button>
-</div>
-{% endblock %}
-
-
-
-
+{% load static rayo %}
+{% block title %}Inicio{% endblock %}
 {% block content %}
-
-
-<!-- Agregando sección Sobre Nosotros -->
-<section id="nosotros" class="py-5 mt-5">
-  <div class="row align-items-center g-4">
-    <div class="col-lg-6">
-      <div class="position-relative">
-        <img src="{% static 'img/logo.png' %}" alt="Sobre Nosotros" class="img-fluid rounded shadow-custom"
-          style="object-fit: contain; width: 100%; height: 500px;">
-        <div class="position-absolute top-0 start-0 w-100 h-100 rounded"
-          style="background: linear-gradient(135deg, rgba(181, 31, 36, 0.3), rgba(0, 0, 0, 0.5));"></div>
+{% with slide=carousel_slides.0 %}
+<section class="hero"><div class="wrap"><div class="hero-grid">
+  <div class="hero-copy">
+    <div>
+      <span class="eyebrow">{% if slide.subtitle %}Rayo Indumentaria{% else %}Nueva temporada{% endif %}</span>
+      <h1 class="h-display">{% if slide.title %}{{ slide.title }}{% else %}Vestí con energía{% endif %}<em>.</em></h1>
+      <p class="lead">{% if slide.subtitle %}{{ slide.subtitle }}{% else %}Básicos de algodón, cortes actuales y precios reales. Todo lo que usás, en un solo lugar.{% endif %}</p>
+      <div class="hero-cta">
+        <a class="btn btn-red" href="{% if slide.button_url %}{{ slide.button_url }}{% else %}{% url 'catalog:list' %}{% endif %}">{% if slide.button_text %}{{ slide.button_text }}{% else %}Comprar ahora{% endif %} <i class="bi bi-arrow-right"></i></a>
+        <a class="btn btn-ghost" href="{% url 'catalog:list' %}?orden=nuevos">Ver novedades</a>
       </div>
     </div>
-    <div class="col-lg-6">
-      <div class="ps-lg-4">
-        <h2 class="text-light mb-3 fw-bold">
-          <i class="bi bi-info-circle-fill text-danger me-2"></i>Sobre Nosotros
-        </h2>
-        <p class="text-muted mb-3" style="line-height: 1.8;">
-          En <strong class="text-danger">Rayo Indumentaria</strong> nos dedicamos a ofrecerte las mejores prendas con
-          estilo único y calidad excepcional. Desde nuestros inicios, hemos trabajado para crear una experiencia de
-          compra memorable.
-        </p>
-        <p class="text-muted mb-4" style="line-height: 1.8;">
-          Nuestra pasión es la moda y nuestro compromiso es con vos. Cada prenda que ofrecemos está seleccionada
-          cuidadosamente para que puedas expresar tu personalidad con confianza.
-        </p>
-        <div class="row g-3">
-          <div class="col-6">
-            <div class="card h-100 text-center p-3 shadow-custom">
-              <i class="bi bi-award-fill text-danger" style="font-size: 2.5rem;"></i>
-              <h5 class="mt-2 mb-0 fw-bold">Calidad</h5>
-              <p class="small text-muted mb-0">Premium</p>
-            </div>
-          </div>
-          <div class="col-6">
-            <div class="card h-100 text-center p-3 shadow-custom">
-              <i class="bi bi-truck text-danger" style="font-size: 2.5rem;"></i>
-              <h5 class="mt-2 mb-0 fw-bold">Envíos</h5>
-              <p class="small text-muted mb-0">Gratis</p>
-            </div>
-          </div>
-          <div class="col-6">
-            <div class="card h-100 text-center p-3 shadow-custom">
-              <i class="bi bi-credit-card text-danger" style="font-size: 2.5rem;"></i>
-              <h5 class="mt-2 mb-0 fw-bold">Pagos</h5>
-              <p class="small text-muted mb-0">Flexibles</p>
-            </div>
-          </div>
-          <div class="col-6">
-            <div class="card h-100 text-center p-3 shadow-custom">
-              <i class="bi bi-shield-check text-danger" style="font-size: 2.5rem;"></i>
-              <h5 class="mt-2 mb-0 fw-bold">Compra</h5>
-              <p class="small text-muted mb-0">Segura</p>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div class="hero-stats">
+      <div><b>{{ total_productos }}</b><span>productos en la tienda</span></div>
+      {% if descuento_transferencia %}<div><b>-{{ descuento_transferencia }}%</b><span>pagando con transferencia</span></div>
+      {% else %}<div><b>MP</b><span>pagá con Mercado Pago</span></div>{% endif %}
+      <div><b>AR</b><span>envíos a todo el país</span></div>
     </div>
   </div>
-</section>
-<!-- Título con mejor diseño -->
-<div class="d-flex align-items-center justify-content-between mb-4">
-  <h2 class="text-light mb-0">
-    <i class="bi bi-star-fill text-danger"></i> Destacados
-  </h2>
-</div>
-
-<!-- Carrusel de productos destacados -->
-<div id="carouselDestacados" class="carousel slide" data-bs-ride="carousel">
-  <div class="carousel-inner">
-    {% for p in featured %}
-    {% if forloop.first or forloop.counter0|divisibleby:3 %}
-    <div class="carousel-item {% if forloop.first %}active{% endif %}">
-      <div class="d-flex justify-content-center gap-3">
-        {% endif %}
-
-        <div class="card h-100 shadow-custom fade-in" style="width: 20rem;">
-          {% if p.imagen %}
-          <img src="{{ p.imagen.url }}" class="card-img-top" alt="{{ p.nombre }}"
-            style="height: 300px; object-fit: cover;">
-          {% else %}
-          <img src="{% static 'img/no-image.png' %}" class="card-img-top" alt="{{ p.nombre }}"
-            style="height: 300px; object-fit: cover;">
-          {% endif %}
-          <div class="card-body text-center d-flex flex-column">
-            <h5 class="card-title fw-bold">{{ p.nombre }}</h5>
-            <p class="small text-muted mb-2">{{ p.categoria.nombre }}</p>
-            {% with variante=p.variantes.first %}
-            {% if variante %}
-            <p class="fw-bold text-danger fs-4 mb-3">${{ variante.precio_venta }}</p>
-            {% endif %}
-            {% endwith %}
-            <button class="btn btn-outline-danger w-100 btn-add-carousel" data-variante="{{ p.variantes.first.id }}">
-              <i class="bi bi-cart-plus"></i> Agregar al carrito
-            </button>
-          </div>
-        </div>
-
-        {% if forloop.counter|divisibleby:3 or forloop.last %}
-      </div>
-    </div>
+  <div class="hero-media">
+    {% if slide.image %}<img src="{{ slide.image.url }}" alt="">
+    {% elif producto_portada.imagen %}<img src="{{ producto_portada.imagen.url }}" alt="">
+    {% else %}<img src="{% static 'img/placeholder.png' %}" alt="" style="object-fit:contain;padding:80px;background:#1a1a1a">{% endif %}
+    <span class="tag-new">Nuevo</span>
+    {% if producto_portada %}
+    <a class="float-card" href="{% url 'catalog:detail' producto_portada.pk %}">
+      {% if producto_portada.imagen %}<img src="{{ producto_portada.imagen.url }}" alt="">{% endif %}
+      <div class="meta"><b>{{ producto_portada.nombre }}</b><span>{{ producto_portada.precio_desde|ars }} · {{ producto_portada.categoria.nombre }}</span></div>
+      <span class="go"><i class="bi bi-arrow-up-right"></i></span></a>
     {% endif %}
-    {% empty %}
-    <div class="carousel-item active text-center py-5">
-      <i class="bi bi-box-seam" style="font-size: 4rem; color: #666;"></i>
-      <p class="text-muted mt-3">Cargá productos en el admin para verlos aquí.</p>
-    </div>
+  </div>
+</div></div></section>
+{% endwith %}
+
+{% if categorias %}
+<section class="section" style="padding-top:36px"><div class="wrap">
+  <div class="section-head"><div><span class="eyebrow">Categorías</span><h2 class="h-section" style="margin-top:10px">Encontrá tu estilo</h2></div>
+  <a class="link" href="{% url 'catalog:list' %}">Ver todo <i class="bi bi-arrow-right"></i></a></div>
+  <div class="cats">
+    {% for c in categorias %}
+    <a class="cat" href="{% url 'catalog:list' %}?category={{ c.cat.id }}">
+      {% if c.portada.imagen %}<img src="{{ c.portada.imagen.url }}" alt="" loading="lazy">{% else %}<img src="{% static 'img/placeholder.png' %}" alt="" style="object-fit:contain;padding:40px;background:#1a1a1a">{% endif %}
+      <div class="label"><div><b>{{ c.cat.nombre }}</b><small>{{ c.cantidad }} producto{{ c.cantidad|pluralize }}</small></div><i class="bi bi-arrow-up-right"></i></div>
+    </a>
     {% endfor %}
   </div>
+</div></section>
+{% endif %}
 
+<section class="section" style="padding-top:20px"><div class="wrap">
+  <div class="section-head"><div><span class="eyebrow">Lo más elegido</span><h2 class="h-section" style="margin-top:10px">Favoritos de la semana</h2></div>
+  <a class="link" href="{% url 'catalog:list' %}">Ver catálogo <i class="bi bi-arrow-right"></i></a></div>
   {% if featured %}
-  <button class="carousel-control-prev" type="button" data-bs-target="#carouselDestacados" data-bs-slide="prev">
-    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-    <span class="visually-hidden">Anterior</span>
-  </button>
-  <button class="carousel-control-next" type="button" data-bs-target="#carouselDestacados" data-bs-slide="next">
-    <span class="carousel-control-next-icon" aria-hidden="true"></span>
-    <span class="visually-hidden">Siguiente</span>
-  </button>
+  <div class="grid">{% for p in featured %}{% include 'core/_card.html' %}{% endfor %}</div>
+  {% else %}
+  <div class="empty"><i class="bi bi-bag"></i><h3>Todavía no hay productos</h3><p>Cuando cargues productos desde el panel van a aparecer acá.</p></div>
   {% endif %}
-</div>
+</div></section>
 
-
-<!-- Agregando sección de Contacto -->
-<section id="contacto" class="py-5 mt-5">
-  <div class="text-center mb-5">
-    <h2 class="text-light fw-bold">
-      <i class="bi bi-envelope-fill text-danger me-2"></i>Contactanos
-    </h2>
-    <p class="text-muted">Estamos para ayudarte. Escribinos y te responderemos a la brevedad.</p>
-  </div>
-
-  <div class="row g-4">
-    <!-- Formulario de contacto -->
-    <div class="col-lg-7">
-      <div class="card p-4 shadow-custom">
-        <form method="post" action="#">
-          {% csrf_token %}
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label for="nombre" class="form-label text-light">Nombre completo</label>
-              <input type="text" class="form-control" id="nombre" name="nombre" required placeholder="Tu nombre">
-            </div>
-            <div class="col-md-6">
-              <label for="email" class="form-label text-light">Email</label>
-              <input type="email" class="form-control" id="email" name="email" required placeholder="tu@email.com">
-            </div>
-            <div class="col-12">
-              <label for="asunto" class="form-label text-light">Asunto</label>
-              <input type="text" class="form-control" id="asunto" name="asunto" required
-                placeholder="¿En qué podemos ayudarte?">
-            </div>
-            <div class="col-12">
-              <label for="mensaje" class="form-label text-light">Mensaje</label>
-              <textarea class="form-control" id="mensaje" name="mensaje" rows="5" required
-                placeholder="Escribí tu mensaje aquí..."></textarea>
-            </div>
-            <div class="col-12">
-              <button type="submit" class="btn btn-danger w-100 py-3">
-                <i class="bi bi-send-fill me-2"></i>Enviar Mensaje
-              </button>
-            </div>
-          </div>
-        </form>
-      </div>
+<section class="section" style="padding-top:10px"><div class="wrap">
+  <div class="promo">
+    <div class="txt">
+      {% if descuento_transferencia %}
+      <span class="eyebrow">Beneficio exclusivo</span>
+      <h2 class="h-display">{{ descuento_transferencia }}% off<br>en todo</h2>
+      <p>Pagando por transferencia bancaria. Sin mínimo de compra.</p>
+      {% else %}
+      <span class="eyebrow">Pagá como quieras</span>
+      <h2 class="h-display">Mercado Pago<br>o transferencia</h2>
+      <p>Tarjetas de crédito y débito, dinero en cuenta o transferencia bancaria. Elegís al finalizar la compra.</p>
+      {% endif %}
+      <a class="btn btn-white" href="{% url 'catalog:list' %}">Ir a la tienda <i class="bi bi-arrow-right"></i></a>
     </div>
-
-    <!-- Información de contacto -->
-    <div class="col-lg-5">
-      <div class="card p-4 shadow-custom h-100">
-        <h4 class="text-light mb-4 fw-bold">Información de Contacto</h4>
-
-        <div class="d-flex align-items-start mb-4">
-          <div class="flex-shrink-0">
-            <div class="rounded-circle bg-danger d-flex align-items-center justify-content-center"
-              style="width: 50px; height: 50px;">
-              <i class="bi bi-geo-alt-fill text-white" style="font-size: 1.5rem;"></i>
-            </div>
-          </div>
-          <div class="flex-grow-1 ms-3">
-            <h6 class="text-light mb-1 fw-bold">Dirección</h6>
-            <p class="text-muted mb-0">Villa lugano, CABA</p>
-          </div>
-        </div>
-
-        <div class="d-flex align-items-start mb-4">
-          <div class="flex-shrink-0">
-            <div class="rounded-circle bg-danger d-flex align-items-center justify-content-center"
-              style="width: 50px; height: 50px;">
-              <i class="bi bi-telephone-fill text-white" style="font-size: 1.5rem;"></i>
-            </div>
-          </div>
-          <div class="flex-grow-1 ms-3">
-            <h6 class="text-light mb-1 fw-bold">Teléfono</h6>
-            <p class="text-muted mb-0">+54 11 3658-3581</p>
-          </div>
-        </div>
-
-        <div class="d-flex align-items-start mb-4">
-          <div class="flex-shrink-0">
-            <div class="rounded-circle bg-danger d-flex align-items-center justify-content-center"
-              style="width: 50px; height: 50px;">
-              <i class="bi bi-envelope-fill text-white" style="font-size: 1.5rem;"></i>
-            </div>
-          </div>
-          <div class="flex-grow-1 ms-3">
-            <h6 class="text-light mb-1 fw-bold">Email</h6>
-            <p class="text-muted mb-0">rayoindumentaria@gmail.com</p>
-          </div>
-        </div>
-
-        <div class="d-flex align-items-start">
-          <div class="flex-shrink-0">
-            <div class="rounded-circle bg-danger d-flex align-items-center justify-content-center"
-              style="width: 50px; height: 50px;">
-              <i class="bi bi-clock-fill text-white" style="font-size: 1.5rem;"></i>
-            </div>
-          </div>
-          <div class="flex-grow-1 ms-3">
-            <h6 class="text-light mb-1 fw-bold">Horarios</h6>
-            <p class="text-muted mb-0">Lun - Vie: 9:00 - 18:00</p>
-            <p class="text-muted mb-0">Sáb: 10:00 - 14:00</p>
-          </div>
-        </div>
-
-        <hr class="my-4" style="border-color: #2a2a2a;">
-
-        <div>
-          <h6 class="text-light mb-3 fw-bold">Seguinos en redes</h6>
-          <div class="d-flex gap-2">
-            <a href="#" class="btn btn-outline-danger rounded-circle d-flex align-items-center justify-content-center"
-              style="width: 45px; height: 45px;">
-              <i class="bi bi-instagram"></i>
-            </a>
-            <a href="#" class="btn btn-outline-danger rounded-circle d-flex align-items-center justify-content-center"
-              style="width: 45px; height: 45px;">
-              <i class="bi bi-whatsapp"></i>
-            </a>
-          </div>
-        </div>
-      </div>
-    </div>
+    <div class="media">{% with p=featured.1|default:producto_portada %}{% if p.imagen %}<img src="{{ p.imagen.url }}" alt="" loading="lazy">{% endif %}{% endwith %}</div>
   </div>
-</section>
+</div></section>
 
-<script>
-  const carousel = document.querySelector('#carouselDestacados');
-  if (carousel) {
-    const bsCarousel = new bootstrap.Carousel(carousel, {
-      interval: 3500,
-      ride: 'carousel',
-      pause: 'hover'
-    });
-  }
-</script>
-
-<script>
-  document.addEventListener("DOMContentLoaded", () => {
-
-    // Capturamos el token CSRF
-    function getCookie(name) {
-      const value = `; ${document.cookie}`;
-      const parts = value.split(`; ${name}=`);
-      if (parts.length === 2) return parts.pop().split(';').shift();
-    }
-    const csrftoken = getCookie('csrftoken');
-
-    // Todos los botones del carrusel
-    const botones = document.querySelectorAll('.btn-add-carousel');
-
-    botones.forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const varianteId = btn.dataset.variante;
-
-        try {
-          const res = await fetch(`/cart/add/${varianteId}/`, {
-            method: 'POST',
-            headers: {
-              'X-CSRFToken': csrftoken,
-              'X-Requested-With': 'XMLHttpRequest'
-            }
-          });
-
-          const data = await res.json();
-
-          if (data.success) {
-            // Actualizar badge del carrito
-            const countEl = document.getElementById('cart-count');
-            if (countEl && typeof data.total_items === 'number') {
-              countEl.textContent = data.total_items;
-            }
-
-            // Actualizar el offcanvas si está abierto
-            const cartOffcanvas = document.getElementById('cartOffcanvas');
-            if (cartOffcanvas.classList.contains('show')) {
-              await loadCartContent();
-            }
-
-          } else {
-            alert("No se pudo agregar el producto");
-          }
-        } catch (e) {
-          alert("Error al agregar al carrito");
-          console.error(e);
-        }
-      });
-    });
-
-  });
-</script>
-
+<section class="section" style="padding-top:10px"><div class="wrap"><div class="perks">
+  <div class="perk"><i class="bi bi-truck"></i><div><b>Envíos a todo el país</b><span>Te avisamos cuando sale tu pedido</span></div></div>
+  <div class="perk"><i class="bi bi-arrow-repeat"></i><div><b>Cambios simples</b><span>Mirá cómo cambiar en <a href="{% url 'envios_devoluciones' %}" style="text-decoration:underline">envíos y devoluciones</a></span></div></div>
+  <div class="perk"><i class="bi bi-shield-check"></i><div><b>Compra segura</b><span>Pagos protegidos con Mercado Pago</span></div></div>
+  <div class="perk"><i class="bi bi-chat-dots"></i><div><b>Atención real</b><span>{% if tienda.whatsapp %}Te respondemos por WhatsApp{% else %}Te respondemos personalmente{% endif %}</span></div></div>
+</div></div></section>
 {% endblock %}

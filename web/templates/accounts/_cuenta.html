@@ -1,0 +1,22 @@
+{% extends 'core/base.html' %}
+{% load rayo %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head"><div class="crumbs"><a href="{% url 'home' %}">Inicio</a> <i class="bi bi-chevron-right"></i> <a href="{% url 'accounts:perfil' %}">Mi cuenta</a> <i class="bi bi-chevron-right"></i> <span style="color:#fff">{% block crumb %}{% endblock %}</span></div>
+    <h1>{% block h1 %}Mi cuenta{% endblock %}</h1></div>
+  <div class="account">
+    <aside class="side">
+      <div class="me"><span class="avatar">{{ user|iniciales }}</span><div><b>{{ user.get_full_name|default:user.username }}</b><span>Cliente desde {{ user.date_joined|date:"F Y" }}</span></div></div>
+      <nav class="side-nav">
+        <a class="{% if seccion == 'datos' %}on{% endif %}" href="{% url 'accounts:perfil' %}"><i class="bi bi-person"></i>Mis datos</a>
+        <a class="{% if seccion == 'pedidos' %}on{% endif %}" href="{% url 'accounts:mis_pedidos' %}"><i class="bi bi-box-seam"></i>Mis pedidos{% if cant_pedidos %}<span class="count">{{ cant_pedidos }}</span>{% endif %}</a>
+        <a class="{% if seccion == 'favoritos' %}on{% endif %}" href="{% url 'catalog:favoritos' %}"><i class="bi bi-heart"></i>Favoritos{% if favoritos_ids %}<span class="count">{{ favoritos_ids|length }}</span>{% endif %}</a>
+        <a href="{% url 'accounts:perfil' %}#seguridad"><i class="bi bi-shield-lock"></i>Seguridad</a>
+        {% if user.is_staff %}<a href="{% url 'panel:inicio' %}"><i class="bi bi-speedometer2"></i>Panel de administración</a>{% endif %}
+        <a class="out" href="{% url 'accounts:logout' %}"><i class="bi bi-box-arrow-right"></i>Cerrar sesión</a>
+      </nav>
+    </aside>
+    <div>{% block cuenta %}{% endblock %}</div>
+  </div>
+</div>
+{% endblock %}

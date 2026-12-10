@@ -3,10 +3,13 @@ from django.contrib import admin
 from django.urls import include, path, re_path
 from django.views.static import serve
 
-from aplications.auditoria import views as auditoria_views
+from django.views.generic import RedirectView
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    # Admin técnico de Django (dirección configurable con ADMIN_URL)
+    path(settings.ADMIN_URL, admin.site.urls),
+    # Panel de administración de la tienda
+    path("panel/", include("aplications.panel.urls")),
     path("reports/", include("aplications.reports.urls")),
     path("", include("core.urls")),
     path("catalog/", include("aplications.catalog.urls")),
@@ -14,7 +17,7 @@ urlpatterns = [
     path("pago/", include("aplications.payments.urls", namespace="payments")),
     path("orders/", include("aplications.orders.urls")),
     path("accounts/", include("aplications.accounts.urls")),
-    path("registros/", auditoria_views.auditoria_list, name="auditoria_list"),
+    path("registros/", RedirectView.as_view(pattern_name="panel:registros", permanent=False)),
 ]
 
 # Archivos subidos (imágenes de productos). Con Cloudinary los sirve Cloudinary;

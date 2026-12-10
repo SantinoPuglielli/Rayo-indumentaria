@@ -1,0 +1,35 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% block layout %}
+<div class="auth">
+  <div class="auth-media">
+    {% block auth_img %}{% if carousel_slides.0.image %}<img src="{{ carousel_slides.0.image.url }}" alt="">{% else %}<img src="{% static 'img/placeholder.png' %}" alt="" style="object-fit:contain;padding:120px;background:#141414">{% endif %}{% endblock %}
+    <a class="brand" href="{% url 'home' %}"><img src="{% static 'img/logo.png' %}" alt=""><b>RAYO<i>.</i></b></a>
+    <div class="quote"><h2 class="h-display">{% block auth_quote %}Vestí con<br>energía<em>.</em>{% endblock %}</h2><p>Básicos de algodón, envíos a todo el país y pagos con Mercado Pago o transferencia.</p></div>
+  </div>
+  <div class="auth-side"><div class="auth-box">
+    <a class="auth-back" href="{% url 'home' %}"><i class="bi bi-arrow-left"></i> Volver a la tienda</a>
+    {% if messages %}{% for m in messages %}<div class="alert {% if m.tags == 'error' %}bad{% elif m.tags == 'success' %}ok{% else %}info{% endif %}"><i class="bi bi-info-circle"></i><div>{{ m }}</div></div>{% endfor %}{% endif %}
+    {% block auth_box %}{% endblock %}
+    <div class="auth-perks"><span><i class="bi bi-lock"></i> Datos protegidos</span><span><i class="bi bi-truck"></i> Envíos a todo el país</span><span><i class="bi bi-arrow-repeat"></i> Cambios simples</span></div>
+  </div></div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  // Mostrar / ocultar contraseña
+  document.querySelectorAll('[data-eye]').forEach(b => b.addEventListener('click', () => {
+    const i = b.parentElement.querySelector('input');
+    i.type = i.type === 'password' ? 'text' : 'password';
+    b.querySelector('i').className = 'bi ' + (i.type === 'password' ? 'bi-eye' : 'bi-eye-slash');
+  }));
+  // Indicador de seguridad de la contraseña
+  const pw = document.querySelector('[data-strength-input]');
+  if (pw) pw.addEventListener('input', () => {
+    const v = pw.value; let p = 0;
+    if (v.length >= 8) p++; if (/[a-zA-Z]/.test(v) && /\d/.test(v)) p++; if (v.length >= 12) p++; if (/[^a-zA-Z0-9]/.test(v)) p++;
+    document.querySelectorAll('.strength i').forEach((b, i) => b.classList.toggle('on', i < p));
+    document.querySelector('[data-strength-txt]').textContent = ['Muy débil', 'Débil', 'Buena', 'Muy buena', 'Excelente'][p] + ' · usá 8+ caracteres con letras y números';
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends 'panel/_base.html' %}
+{% load rayo %}
+{% block title %}Inicio{% endblock %}
+{% block content %}
+<div class="adm-title"><div><h1>¡{{ saludo }}, {{ user.first_name|default:user.username }}! 👋</h1><p>Esto es lo que pasó en tu tienda en los últimos {{ dias }} días.</p></div>
+  <div class="acts">
+    <form method="get"><select class="chip-f" name="dias" onchange="this.form.submit()" style="padding-right:30px"><option value="7" {% if dias == 7 %}selected{% endif %}>Últimos 7 días</option><option value="14" {% if dias == 14 %}selected{% endif %}>Últimos 14 días</option><option value="30" {% if dias == 30 %}selected{% endif %}>Últimos 30 días</option><option value="90" {% if dias == 90 %}selected{% endif %}>Últimos 90 días</option></select></form>
+    <a class="btn btn-line" href="{% url 'reports:dashboard' %}"><i class="bi bi-graph-up"></i> Ver reportes</a>
+  </div></div>
+
+<div class="kpis">
+  <div class="kpi red"><div class="t">Ventas <i class="bi bi-currency-dollar"></i></div><b>{{ ventas|ars }}</b><span class="d">{% if variacion is not None %}{% if variacion >= 0 %}▲{% else %}▼{% endif %} {{ variacion }}% vs. período anterior{% else %}Sin datos del período anterior{% endif %}</span></div>
+  <div class="kpi"><div class="t">Pedidos pagados <i class="bi bi-bag-check"></i></div><b>{{ cant_pagados }}</b><span class="d up">{{ cant_pagados_ant }} en el período anterior</span></div>
+  <div class="kpi"><div class="t">Ganancia estimada <i class="bi bi-graph-up"></i></div><b>{{ ganancia|ars }}</b><span class="d up">Margen promedio {{ margen }}%</span></div>
+  <div class="kpi"><div class="t">Stock bajo <i class="bi bi-exclamation-triangle"></i></div><b>{{ cant_bajo_stock }}</b><span class="d warn">variantes con 3 unidades o menos</span></div>
+</div>
+
+<div class="dash">
+  <div class="box-w"><h3>Ventas por día <small>{{ barras.0.dia|date:"j M" }} – {{ barras|last|get_item:"dia"|date:"j M" }}</small></h3><div class="sub">Total cobrado por día (Mercado Pago + transferencias confirmadas)</div>
+    <div class="bars">{% for b in barras %}<div class="{% if mejor and b.dia == mejor.dia %}hi{% endif %}" data-v="{{ b.total|ars }}" title="{{ b.dia|date:'j/m' }}: {{ b.total|ars }}" style="height:{{ b.alto }}%"></div>{% endfor %}</div>
+    <div class="bars-x">{% for b in barras %}<span>{% if dias <= 14 or forloop.counter0|divisibleby:7 %}{{ b.dia|date:"j" }}{% endif %}</span>{% endfor %}</div></div>
+  <div class="box-w"><h3>Para hacer hoy</h3><div class="sub">Lo que necesita tu atención</div>
+    <div class="todo">
+      {% if transferencias %}<div class="todo-item"><span class="ic ic-y"><i class="bi bi-bank"></i></span><div><b>{{ transferencias }} transferencia{{ transferencias|pluralize }} por confirmar</b><span>Revisá tu cuenta y confirmá el pago</span></div><a class="btn btn-dark" href="{% url 'panel:pedidos' %}?estado=pendientes">Revisar</a></div>{% endif %}
+      {% if para_enviar %}<div class="todo-item"><span class="ic ic-b"><i class="bi bi-box-seam"></i></span><div><b>{{ para_enviar }} pedido{{ para_enviar|pluralize }} para despachar</b><span>Pagados y listos para enviar</span></div><a class="btn btn-line" href="{% url 'panel:pedidos' %}?estado=pagados">Ver</a></div>{% endif %}
+      {% for v in bajo_stock %}<div class="todo-item"><span class="ic ic-r"><i class="bi bi-exclamation-triangle"></i></span><div><b>{{ v.producto.nombre }} · {{ v.color }} {{ v.talle }}</b><span>{% if v.stock %}Queda{{ v.stock|pluralize:"n" }} {{ v.stock }} unidad{{ v.stock|pluralize:"es" }}{% else %}Sin stock{% endif %}</span></div><a class="btn btn-line" href="{% url 'panel:producto_editar' v.producto_id %}#stock">Reponer</a></div>{% endfor %}
+      {% if not transferencias and not para_enviar and not bajo_stock %}<div class="todo-item"><span class="ic ic-g"><i class="bi bi-check2"></i></span><div><b>¡Todo al día!</b><span>No hay tareas pendientes.</span></div></div>{% endif %}
+    </div></div>
+</div>
+
+<div class="dash">
+  <div class="box-w"><h3>Últimos pedidos <a href="{% url 'panel:pedidos' %}">Ver todos →</a></h3><div class="sub">Los 6 más recientes</div>
+    {% if ultimos %}
+    <div class="tbl-wrap"><table class="tbl"><tr><th>Pedido</th><th>Cliente</th><th class="hide-sm">Pago</th><th>Total</th><th>Estado</th></tr>
+      {% for p in ultimos %}<tr><td><a href="{% url 'panel:pedido' p.pk %}"><b>#{{ p.pk }}</b></a></td><td>{{ p.usuario.get_full_name|default:p.usuario.username }}</td><td class="hide-sm">{% include 'panel/_pago.html' %}</td><td class="money">{{ p.total|ars }}</td><td>{% include 'panel/_estado.html' %}</td></tr>{% endfor %}
+    </table></div>
+    {% else %}<p class="muted">Todavía no hay pedidos.</p>{% endif %}</div>
+  <div class="box-w"><h3>Más vendidos <small>este mes</small></h3><div class="sub">Por unidades vendidas</div>
+    {% if top %}<table class="tbl">{% for prod, u in top %}<tr><td><a class="prod" href="{% url 'panel:producto_editar' prod.pk %}">{% if prod.imagen %}<img src="{{ prod.imagen.url }}" alt="">{% endif %}<div><b>{{ prod.nombre }}</b><span>{{ prod.categoria.nombre }}</span></div></a></td><td class="r"><b>{{ u }}</b> <span class="muted">u.</span></td></tr>{% endfor %}</table>
+    {% else %}<p class="muted">Todavía no hay ventas este mes.</p>{% endif %}</div>
+</div>
+{% endblock %}

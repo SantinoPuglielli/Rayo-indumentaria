@@ -1,240 +1,37 @@
-{% extends 'core/base.html' %}
-{% load static %}
+{% extends 'accounts/_cuenta.html' %}
+{% load static rayo %}
+{% block title %}Mis pedidos{% endblock %}
+{% block crumb %}Mis pedidos{% endblock %}
+{% block h1 %}Mis pedidos{% endblock %}
+{% block cuenta %}
+<div class="tabs">{% for k, label, n in tabs %}<a class="chip-f {% if k == filtro %}on{% endif %}" href="?estado={{ k }}">{{ label }} ({{ n }})</a>{% endfor %}</div>
 
-{% block content %}
-<style>
-  :root {
-    --rayo-red: #b51f24;
-    --rayo-dark: #0a0a0a;
-    --rayo-gray: #1a1a1a;
-    --rayo-border: #2a2a2a;
-  }
+{% for pedido in pedidos %}
+<div class="order">
+  <div class="order-top"><div class="id"><b>Pedido #{{ pedido.pk }}</b><span>{{ pedido.fecha|date:"j \d\e F \d\e Y" }}{% if pedido.metodo_pago %} · {{ pedido.metodo_pago.nombre }}{% endif %}</span></div><span class="status st-{{ pedido.clase_estado }}">{{ pedido.estado.nombre }}</span></div>
 
-  .perfil-container {
-    display: flex;
-    gap: 2rem;
-    padding: 2rem 0;
-    max-width: 1200px;
-    margin: 0 auto;
-  }
+  {% if pedido.clase_estado == 'pend' and pedido.metodo_pago.nombre == 'Transferencia bancaria' %}
+  <div class="alert"><i class="bi bi-hourglass-split"></i><div><b>Estamos esperando tu transferencia.</b><br>Alias <b>{{ transferencia.alias }}</b> · Total {{ pedido.total|ars }}. Te avisamos apenas la confirmemos.</div><a class="btn btn-white btn-sm" href="{% url 'payments:transferencia_datos' pedido.pk %}">Ver datos bancarios</a></div>
+  {% elif pedido.clase_estado == 'pend' %}
+  <div class="alert"><i class="bi bi-hourglass-split"></i><div><b>El pago todavía no se acreditó.</b><br>Si ya pagaste con Mercado Pago, se actualiza solo en unos minutos.</div></div>
+  {% endif %}
 
-  .sidebar {
-    width: 220px;
-    background: #141414;
-    border: 1px solid var(--rayo-border);
-    border-radius: 10px;
-    padding: 1.5rem;
-    height: fit-content;
-    box-shadow: 0 0 10px rgba(181, 31, 36, 0.3);
-  }
+  {% if pedido.paso_actual >= 0 %}
+  <div class="track-steps">
+    {% for paso in pedido.PASOS %}<div class="{% if forloop.counter0 <= pedido.paso_actual %}ok{% endif %} {% if forloop.counter0 == pedido.paso_actual %}now{% endif %}"><b>{{ paso }}</b>{% if forloop.counter0 == 2 and pedido.numero_seguimiento %}N° {{ pedido.numero_seguimiento }}{% elif forloop.counter0 == pedido.paso_actual %}Ahora{% else %}&nbsp;{% endif %}</div>{% endfor %}
+  </div>
+  {% endif %}
 
-  .sidebar-title {
-    font-size: 1.2rem;
-    color: var(--rayo-red);
-    text-align: center;
-    margin-bottom: 1rem;
-    border-bottom: 1px solid #333;
-    padding-bottom: 0.5rem;
-  }
-
-  .sidebar-menu {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-
-  .sidebar-menu li {
-    margin: 10px 0;
-  }
-
-  .sidebar-menu a {
-    display: block;
-    text-decoration: none;
-    color: #ccc;
-    padding: 10px;
-    border-radius: 6px;
-    transition: 0.3s;
-  }
-
-  .sidebar-menu a:hover,
-  .sidebar-menu a.active {
-    background: var(--rayo-red);
-    color: #fff;
-  }
-
-  .perfil-content {
-    flex-grow: 1;
-    background: #111;
-    border: 1px solid var(--rayo-border);
-    border-radius: 10px;
-    padding: 2rem;
-    box-shadow: 0 0 15px rgba(0, 0, 0, 0.4);
-  }
-
-  .perfil-content h1 {
-    color: var(--rayo-red);
-    margin-bottom: 1.5rem;
-  }
-
-  .pedidos-table {
-    width: 100%;
-    border-collapse: collapse;
-    background-color: #1a1a1a;
-    color: #fff;
-    border: 1px solid var(--rayo-border);
-    border-radius: 10px;
-    overflow: hidden;
-  }
-
-  .pedidos-table th,
-  .pedidos-table td {
-    padding: 12px;
-    text-align: center;
-    border-bottom: 1px solid var(--rayo-border);
-  }
-
-  .pedidos-table th {
-    background-color: #111;
-    color: #ffcccc;
-    font-weight: 600;
-  }
-
-  .pedidos-table tr:hover {
-    background-color: #181818;
-  }
-
-  .badge {
-    padding: 5px 10px;
-    border-radius: 8px;
-    font-size: 0.85rem;
-    font-weight: 600;
-  }
-
-  .badge-success {
-    background: #1fa851;
-    color: #fff;
-  }
-
-  .badge-warning {
-    background: #ffcc00;
-    color: #000;
-  }
-
-  .badge-secondary {
-    background: #444;
-    color: #fff;
-  }
-
-  .badge-info {
-    background: #17a2b8;
-    color: #fff;
-  }
-
-  .btn-ver {
-    display: inline-block;
-    padding: 8px 12px;
-    background: transparent;
-    color: var(--rayo-red);
-    border: 1px solid var(--rayo-red);
-    border-radius: 6px;
-    text-decoration: none;
-    font-weight: 600;
-    transition: 0.3s;
-  }
-
-  .btn-ver:hover {
-    background: var(--rayo-red);
-    color: #fff;
-  }
-
-  .empty-state {
-    text-align: center;
-    padding: 3rem;
-    color: #999;
-  }
-
-  .empty-state i {
-    font-size: 4rem;
-    color: var(--rayo-red);
-    margin-bottom: 1rem;
-  }
-
-  @media (max-width: 768px) {
-    .perfil-container {
-      flex-direction: column;
-    }
-
-    .sidebar {
-      width: 100%;
-    }
-
-    .pedidos-table {
-      font-size: 0.9rem;
-    }
-  }
-</style>
-
-<div class="perfil-container">
-  <!-- SIDEBAR -->
-  <aside class="sidebar">
-    <h2 class="sidebar-title">Mi cuenta</h2>
-    <ul class="sidebar-menu">
-      <li><a href="{% url 'accounts:perfil' %}"><i class="bi bi-person-circle"></i> Mi perfil</a></li>
-      <li><a href="{% url 'accounts:mis_pedidos' %}" class="active"><i class="bi bi-bag-check"></i> Mis pedidos</a></li>
-      <li><a href="{% url 'catalog:favoritos' %}"><i class="bi bi-heart me-2"></i> Favoritos</a></li>
-      <li><a href="#" data-bs-toggle="modal" data-bs-target="#logoutModal"><i class="bi bi-box-arrow-right"></i> Cerrar
-          sesión</a></li>
-    </ul>
-  </aside>
-
-  <!-- CONTENIDO PEDIDOS -->
-  <section class="perfil-content">
-    <h1><i class="bi bi-bag-check"></i> Mis pedidos</h1>
-
-    {% if pedidos %}
-    <table class="pedidos-table">
-      <thead>
-        <tr>
-          <th># Pedido</th>
-          <th>Fecha</th>
-          <th>Total</th>
-          <th>Estado</th>
-          <th>Acción</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for pedido in pedidos %}
-        <tr>
-          <td>{{ pedido.id|stringformat:"04d" }}</td>
-          <td>{{ pedido.fecha|date:"d/m/Y" }}</td>
-          <td>${{ pedido.total|floatformat:2 }}</td>
-          <td>
-            {% if pedido.estado.nombre|lower == 'entregado' %}
-            <span class="badge badge-success">Entregado</span>
-            {% elif pedido.estado.nombre|lower == 'pendiente de pago' %}
-            <span class="badge badge-warning">Pendiente</span>
-            {% elif pedido.estado.nombre|lower == 'cancelado' %}
-            <span class="badge badge-secondary">Cancelado</span>
-            {% else %}
-            <span class="badge badge-info">{{ pedido.estado.nombre }}</span>
-            {% endif %}
-
-          </td>
-          <td>
-            <a href="{% url 'orders:detalle_pedido' pedido.id %}" class="btn-ver">Ver</a>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <div class="empty-state">
-      <i class="bi bi-bag-x"></i>
-      <h3>No tienes pedidos aún</h3>
-      <p>Cuando realices tu primera compra, aparecerá aquí.</p>
-      <a href="{% url 'catalog:list' %}" class="btn-ver" style="margin-top: 1rem;">Ver productos</a>
+  <div class="order-body">
+    <div class="thumbs">
+      {% for d in pedido.detalles.all|slice:":3" %}{% if d.variante.producto.imagen %}<img src="{{ d.variante.producto.imagen.url }}" alt="">{% else %}<span><i class="bi bi-image"></i></span>{% endif %}{% endfor %}
+      {% if pedido.detalles.all|length > 3 %}<span>+{{ pedido.detalles.all|length|add:"-3" }}</span>{% endif %}
     </div>
-    {% endif %}
-  </section>
+    <div class="order-meta"><div>Productos<b>{{ pedido.cantidad_unidades }} unidad{{ pedido.cantidad_unidades|pluralize:"es" }}</b></div><div>Total<b>{{ pedido.total|ars }}</b></div>{% if pedido.numero_seguimiento %}<div>Seguimiento<b>{{ pedido.numero_seguimiento }}</b></div>{% endif %}</div>
+    <div class="order-acts"><a class="btn btn-ghost btn-sm" href="{% url 'orders:detalle_pedido' pedido.pk %}">Ver detalle</a></div>
+  </div>
 </div>
+{% empty %}
+<div class="empty"><i class="bi bi-box-seam"></i><h3>{% if filtro %}No hay pedidos acá{% else %}Todavía no hiciste pedidos{% endif %}</h3><p>Cuando compres algo lo vas a poder seguir desde esta sección.</p><a class="btn btn-white" href="{% url 'catalog:list' %}">Ir a la tienda</a></div>
+{% endfor %}
 {% endblock %}

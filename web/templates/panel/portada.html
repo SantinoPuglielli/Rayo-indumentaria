@@ -1,0 +1,22 @@
+{% extends 'panel/_base.html' %}
+{% block title %}Portada del inicio{% endblock %}
+{% block content %}
+<div class="adm-title"><div><div class="crumbs">Ajustes <i class="bi bi-chevron-right"></i> Portada</div><h1>Portada del inicio</h1><p>El texto grande y la foto que se ven arriba de todo en la página principal.</p></div>
+  <div class="acts"><a class="btn btn-line" href="{% url 'home' %}" target="_blank"><i class="bi bi-box-arrow-up-right"></i> Ver inicio</a></div></div>
+<form class="pform" method="post" enctype="multipart/form-data">{% csrf_token %}
+  <div class="box-w">
+    <div class="form-grid">
+      <div class="field full"><label>Título grande</label><input class="input" name="title" maxlength="120" value="{{ slide.title }}" placeholder="Vestí con energía"><span class="hint">Corto: 2 a 4 palabras se ven mejor.</span></div>
+      <div class="field full"><label>Texto</label><textarea class="input" name="subtitle" maxlength="200" placeholder="Básicos de algodón, cortes actuales y precios reales.">{{ slide.subtitle }}</textarea></div>
+      <div class="field"><label>Texto del botón</label><input class="input" name="button_text" maxlength="50" value="{{ slide.button_text|default:'Comprar ahora' }}"></div>
+      <div class="field"><label>El botón lleva a</label><input class="input" name="button_url" value="{{ slide.button_url|default:'/catalog/' }}"><span class="hint">Ej: /catalog/ o /catalog/?orden=nuevos</span></div>
+      <div class="field full"><label>Foto</label><div class="drop"><span class="ic"><i class="bi bi-image"></i></span><div><b>Elegí una foto vertical</b><span>Se ve a la derecha del título (en celular, arriba)</span></div><input type="file" name="image" accept="image/*"></div></div>
+    </div>
+    <div class="panel-foot" style="border-color:#eee"><button class="btn btn-red" type="submit"><i class="bi bi-check2"></i> Guardar portada</button></div>
+  </div>
+  <div class="box-w"><h3>Foto actual</h3><div class="sub">&nbsp;</div>
+    {% if slide.image %}<img src="{{ slide.image.url }}" alt="" style="width:100%;border-radius:14px;aspect-ratio:4/5;object-fit:cover">{% else %}<p class="muted">Todavía no hay foto: se usa la del producto destacado.</p>{% endif %}
+    <p class="muted" style="font-size:13px;margin-top:16px">¿Necesitás algo más técnico? Está el <a href="/{{ admin_url }}" style="text-decoration:underline">admin avanzado de Django</a>.</p>
+  </div>
+</form>
+{% endblock %}

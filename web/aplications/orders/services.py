@@ -9,6 +9,7 @@ así el stock y los estados se manejan igual en todos lados.
 import logging
 from decimal import Decimal
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import F
 
@@ -41,6 +42,29 @@ def _items_del_carrito(cart):
     return items
 
 
+def calcular_descuento(subtotal, metodo_nombre):
+    """Descuento por transferencia (configurable con DESCUENTO_TRANSFERENCIA, en %)."""
+    porcentaje = getattr(settings, "DESCUENTO_TRANSFERENCIA", 0) or 0
+    if metodo_nombre != MetodoPago.TRANSFERENCIA or porcentaje <= 0:
+        return Decimal("0.00")
+    return (subtotal * Decimal(porcentaje) / Decimal(100)).quantize(Decimal("1"))
+
+
+def cambiar_estado(pedido_id, nombre_estado, numero_seguimiento=None):
+    """Cambia el estado de un pedido desde el panel manteniendo pagos y stock coherentes."""
+    with transaction.atomic():
+        pedido = Pedido.objects.select_for_update().select_related("estado").get(pk=pedido_id)
+        anterior = pedido.estado
+        pedido.estado = PedidoEstado.obtener(nombre_estado)
+        campos = ["estado"]
+        if numero_seguimiento is not None:
+            pedido.numero_seguimiento = numero_seguimiento.strip()
+            campos.append("numero_seguimiento")
+        pedido.save(update_fields=campos)
+        sincronizar_estado(pedido, anterior)
+    return pedido
+
+
 @transaction.atomic
 def crear_pedido_desde_carrito(usuario, cart, metodo_nombre, direccion):
     """
@@ -67,10 +91,12 @@ def crear_pedido_desde_carrito(usuario, cart, metodo_nombre, direccion):
         total += variante.precio_venta * cantidad
         lineas.append((variante, cantidad))
 
+    descuento = calcular_descuento(total, metodo_nombre)
     pedido = Pedido.objects.create(
         usuario=usuario,
         estado=PedidoEstado.obtener(PedidoEstado.PENDIENTE_PAGO),
-        total=total,
+        total=total - descuento,
+        descuento=descuento,
         direccion=direccion or "Sin dirección especificada",
         metodo_pago=MetodoPago.obtener(metodo_nombre),
     )

@@ -13,14 +13,19 @@ Uso:
 from decimal import Decimal
 from pathlib import Path
 
+from aplications.catalog.models import (
+    Categoria,
+    Color,
+    Producto,
+    ProductoImagen,
+    ProductoVariante,
+    Talle,
+)
 from django.conf import settings
 from django.core.files import File
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from aplications.catalog.models import (
-    Categoria, Color, Producto, ProductoImagen, ProductoVariante, Talle,
-)
 from core.models import CarouselSlide
 
 IMAGENES = Path(settings.BASE_DIR) / "demo" / "imagenes"
@@ -60,11 +65,12 @@ PRODUCTOS = [
       "Verde": ["gorrito_lana_verde.jpg"], "Amarillo": ["gorrito_lana_amarillo.jpg"]}),
 ]
 
+# La primera diapositiva es la portada del inicio (se edita desde el panel).
 CARRUSEL = [
-    ("Nueva temporada", "Básicos que combinan con todo", "tienda_de_ropa.webp"),
-    ("Camperas", "Preparate para el frío", "campera_blanca_y_azul.jpg"),
-    ("Buzos", "Comodidad para todos los días", "buzo_verde.jpg"),
+    ("Vestí con energía", "Básicos de algodón, cortes actuales y precios reales.", "remera_beige_modelo.jpg"),
 ]
+NUEVOS = {"Remera oversize beige", "Campera bicolor", "Gorro de lana"}
+DESTACADOS = {"Buzo básico con capucha", "Remera básica"}
 
 
 def _archivo(nombre):
@@ -99,9 +105,9 @@ class Command(BaseCommand):
                 categoria=categoria,
                 talle_predeterminado=Talle.objects.get(nombre=talles[0]),
                 color_predeterminado=Color.objects.get(nombre=primer_color),
+                es_nuevo=nombre in NUEVOS,
+                destacado=nombre in DESTACADOS,
             )
-            with _archivo(colores[primer_color][0]) as f:
-                producto.imagen.save(f.name, f, save=False)
             producto.save()
 
             for color, imagenes in colores.items():
@@ -114,11 +120,15 @@ class Command(BaseCommand):
                     galeria = ProductoImagen(producto=producto, color=color, orden=orden)
                     with _archivo(img) as f:
                         galeria.imagen.save(f.name, f, save=True)
+            # La foto principal es la primera de la galería (así el panel la marca como principal)
+            producto.imagen = producto.imagenes.filter(color=primer_color).order_by("orden").first().imagen.name
+            producto.save(update_fields=["imagen"])
             self.stdout.write(f"  + {nombre}")
 
         if not CarouselSlide.objects.exists():
             for orden, (titulo, subtitulo, img) in enumerate(CARRUSEL):
-                slide = CarouselSlide(title=titulo, subtitle=subtitulo, order=orden)
+                slide = CarouselSlide(title=titulo, subtitle=subtitulo, order=orden,
+                                      button_text="Comprar ahora", button_url="/catalog/")
                 with _archivo(img) as f:
                     slide.image.save(f.name, f, save=True)
 

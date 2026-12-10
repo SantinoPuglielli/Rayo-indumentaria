@@ -14,6 +14,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from aplications.catalog.models import Producto, ProductoVariante
+from aplications.orders.services import calcular_descuento
+from aplications.payments import servicio_mp
+from aplications.payments.models import MetodoPago
 
 
 def _get_cart(request):
@@ -56,6 +59,8 @@ def cart_view(request):
         total += subtotal
         items.append({
             "id": key,
+            "variante": variante,
+            "producto": variante.producto,
             "name": item.get("name") or str(variante),
             "price": price,
             "qty": qty,
@@ -67,7 +72,16 @@ def cart_view(request):
 
     if cambiado:
         _save_cart(request, cart)
-    return render(request, "cart/cart.html", {"cart": items, "total": total})
+    descuento = calcular_descuento(total, MetodoPago.TRANSFERENCIA)
+    return render(request, "cart/cart.html", {
+        "cart": items,
+        "total": total,
+        "descuento": descuento,
+        "total_transferencia": total - descuento,
+        "unidades": sum(i["qty"] for i in items),
+        "mp_disponible": servicio_mp.esta_configurado(),
+        "hay_problemas_stock": any(i["sin_stock"] for i in items),
+    })
 
 
 @require_POST
@@ -76,21 +90,29 @@ def add_to_cart(request, variante_id):
     cart = _get_cart(request)
     key = str(variante_id)
     qty_actual = int(cart.get(key, {}).get("qty", 0))
+    try:
+        sumar = max(1, min(int(request.POST.get("qty", 1)), 99))
+    except (TypeError, ValueError):
+        sumar = 1
 
-    if qty_actual + 1 > variante.stock:
-        mensaje = "No hay más stock disponible de este producto."
+    if qty_actual + sumar > variante.stock:
+        disponible = max(variante.stock - qty_actual, 0)
+        mensaje = (
+            f"Sólo quedan {disponible} unidades disponibles de este talle."
+            if disponible else "No hay más stock disponible de este producto."
+        )
         if _es_ajax(request):
             return JsonResponse({"success": False, "error": mensaje, "total_items": _total_items(cart)})
         messages.error(request, mensaje)
         return redirect("cart:view")
 
     if key in cart:
-        cart[key]["qty"] = qty_actual + 1
+        cart[key]["qty"] = qty_actual + sumar
     else:
         cart[key] = {
             "name": f"{variante.producto.nombre} ({variante.talle}, {variante.color})",
             "price": str(variante.precio_venta),
-            "qty": 1,
+            "qty": sumar,
             "image": variante.producto.imagen.url if variante.producto.imagen else None,
         }
         Producto.objects.filter(pk=variante.producto_id).update(

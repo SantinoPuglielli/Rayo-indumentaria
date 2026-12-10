@@ -1,0 +1,20 @@
+{% load static rayo %}{# Tarjeta de producto. Recibe "p" (Producto con variantes precargadas). #}
+<div class="card">
+  <div class="media">
+    <a href="{% url 'catalog:detail' p.pk %}">
+      {% if p.imagen %}<img src="{{ p.imagen.url }}" alt="{{ p.nombre }}" loading="lazy">
+      {% else %}<img class="ph" src="{% static 'img/placeholder.png' %}" alt="{{ p.nombre }}">{% endif %}
+    </a>
+    {% if p.es_nuevo %}<span class="chip">Nuevo</span>{% elif p.destacado %}<span class="chip dark">Destacado</span>{% endif %}
+    <form method="post" action="{% url 'catalog:toggle_favorito' p.pk %}">{% csrf_token %}
+      <button class="fav {% if p.pk in favoritos_ids %}on{% endif %}" type="submit" aria-label="Favorito"><i class="bi {% if p.pk in favoritos_ids %}bi-heart-fill{% else %}bi-heart{% endif %}"></i></button>
+    </form>
+    {% if not p.stock_total %}<span class="sold">Sin stock</span>{% endif %}
+  </div>
+  <a class="info" href="{% url 'catalog:detail' p.pk %}">
+    <div class="row"><div><div class="name">{{ p.nombre }}</div><div class="cat-name">{{ p.categoria.nombre }}</div></div>
+      <div class="price">{{ p.precio_desde|ars }}</div></div>
+    <div class="dots">{% for c in p.colores %}<span class="dot{% if forloop.first %} sel{% endif %}" title="{{ c }}" style="background:{{ c|hex_de:colores_hex }}"></span>{% endfor %}</div>
+  </a>
+  {% if extra_fav %}<a class="btn btn-ghost btn-sm btn-block" style="margin-top:12px" href="{% url 'catalog:detail' p.pk %}"><i class="bi bi-bag-plus"></i> Elegir talle y comprar</a>{% endif %}
+</div>

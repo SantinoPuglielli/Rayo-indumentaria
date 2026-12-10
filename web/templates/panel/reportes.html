@@ -1,0 +1,24 @@
+{% extends 'panel/_base.html' %}
+{% load rayo %}
+{% block title %}Reportes{% endblock %}
+{% block content %}
+<div class="adm-title"><div><div class="crumbs">Análisis <i class="bi bi-chevron-right"></i> Reportes</div><h1>Reporte de ventas</h1><p>Del {{ start|date:"j/m/Y" }} al {{ end|date:"j/m/Y" }} · sólo pedidos pagados.</p></div>
+  <form method="get" class="acts" style="flex-wrap:wrap">
+    <input class="chip-f" type="date" name="start" value="{{ start|date:'Y-m-d' }}">
+    <input class="chip-f" type="date" name="end" value="{{ end|date:'Y-m-d' }}">
+    <button class="btn btn-dark" type="submit" style="color:#fff">Ver</button>
+    <a class="btn btn-line" href="{% url 'reports:export_pdf' %}?start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
+  </form></div>
+<div class="kpis kpis-3">
+  <div class="kpi red"><div class="t">Ventas <i class="bi bi-currency-dollar"></i></div><b>{{ ventas_total|ars }}</b></div>
+  <div class="kpi"><div class="t">Pedidos pagados <i class="bi bi-bag-check"></i></div><b>{{ cantidad_pedidos }}</b></div>
+  <div class="kpi"><div class="t">Ganancia <i class="bi bi-graph-up"></i></div><b>{{ ganancia_total|ars }}</b><span class="d up">Venta − costo de compra</span></div>
+</div>
+<div class="dash">
+  <div class="box-w rep-weeks"><h3>Ventas por semana</h3><div class="sub">&nbsp;</div>
+    <table class="tbl">{% for w in weeks %}<tr><td class="muted" style="width:150px">{{ w.start|date:"j/m" }} – {{ w.end|date:"j/m" }}</td><td><b class="money">{{ w.total|ars }}</b></td></tr>{% empty %}<tr><td class="muted">Sin datos.</td></tr>{% endfor %}</table></div>
+  <div class="box-w"><h3>Más vendidos</h3><div class="sub">Unidades en el período</div>
+    <table class="tbl">{% for item in top_products_page %}<tr><td><div class="prod">{% if item.producto.imagen %}<img src="{{ item.producto.imagen.url }}" alt="">{% endif %}<div><b>{{ item.producto.nombre }}</b></div></div></td><td class="r"><b>{{ item.cantidad }}</b> <span class="muted">u.</span></td></tr>{% empty %}<tr><td class="muted">Todavía no hay ventas en este período.</td></tr>{% endfor %}</table>
+    {% if top_products_page.paginator.num_pages > 1 %}<div class="pager">{% for n in top_products_page.paginator.page_range %}<a class="{% if n == top_products_page.number %}on{% endif %}" href="{% url_con page=n %}">{{ n }}</a>{% endfor %}</div>{% endif %}</div>
+</div>
+{% endblock %}

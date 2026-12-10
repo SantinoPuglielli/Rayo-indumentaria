@@ -1,0 +1,8 @@
+{# Botón con la acción siguiente de un pedido (lista de pedidos / inicio) #}
+{% if p.clase_estado == 'pend' and p.metodo_pago.nombre != 'Mercado Pago' %}
+<form method="post" action="{% url 'panel:pedido_accion' p.pk %}" class="inline" data-confirm="¿Confirmás que recibiste la transferencia del pedido #{{ p.pk }}? Se descuenta el stock.">{% csrf_token %}<input type="hidden" name="accion" value="confirmar"><input type="hidden" name="volver" value="{{ request.get_full_path }}"><button class="btn btn-dark btn-xs" type="submit" style="width:auto;color:#fff;background:#141414"><i class="bi bi-check2"></i> Confirmar pago</button></form>
+{% elif p.clase_estado == 'paid' %}
+<a class="btn btn-line btn-xs" href="{% url 'panel:pedido' p.pk %}#envio"><i class="bi bi-truck"></i> Marcar enviado</a>
+{% elif p.clase_estado == 'ship' %}
+<form method="post" action="{% url 'panel:pedido_accion' p.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="accion" value="entregar"><input type="hidden" name="volver" value="{{ request.get_full_path }}"><button class="btn btn-line btn-xs" type="submit" style="width:auto"><i class="bi bi-check2-all"></i> Entregado</button></form>
+{% endif %}

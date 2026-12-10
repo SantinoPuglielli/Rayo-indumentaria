@@ -1,0 +1,17 @@
+{% extends 'accounts/_auth.html' %}
+{% block title %}Nueva contraseña{% endblock %}
+{% block auth_box %}
+{% if validlink %}
+<h1>Nueva contraseña</h1><p>Elegí una contraseña nueva para tu cuenta.</p>
+<form method="post">{% csrf_token %}
+  {% if form.errors %}<div class="alert bad"><i class="bi bi-x-circle"></i><div>{% for field in form %}{% for e in field.errors %}{{ e }}<br>{% endfor %}{% endfor %}{% for e in form.non_field_errors %}{{ e }}<br>{% endfor %}</div></div>{% endif %}
+  <div class="field"><label for="id_new_password1">Nueva contraseña</label><div class="input-icon"><input class="input" id="id_new_password1" type="password" name="new_password1" autocomplete="new-password" required data-strength-input><button type="button" data-eye><i class="bi bi-eye"></i></button></div>
+    <div class="strength"><i></i><i></i><i></i><i></i></div><span class="hint" data-strength-txt>Usá 8+ caracteres con letras y números</span></div>
+  <div class="field"><label for="id_new_password2">Repetir contraseña</label><div class="input-icon"><input class="input" id="id_new_password2" type="password" name="new_password2" autocomplete="new-password" required><button type="button" data-eye><i class="bi bi-eye"></i></button></div></div>
+  <button class="btn btn-red btn-block" type="submit">Guardar contraseña</button>
+</form>
+{% else %}
+<h1>Link vencido</h1><p>Este link ya se usó o venció. Pedí uno nuevo.</p>
+<a class="btn btn-red btn-block" href="{% url 'accounts:recuperar' %}">Pedir otro link</a>
+{% endif %}
+{% endblock %}

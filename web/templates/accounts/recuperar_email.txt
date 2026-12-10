@@ -1,0 +1,11 @@
+{% autoescape off %}Hola {{ user.first_name|default:user.username }},
+
+Recibimos un pedido para cambiar la contraseña de tu cuenta en Rayo Indumentaria.
+Para elegir una nueva, entrá a este link:
+
+{{ protocol }}://{{ domain }}{% url 'accounts:recuperar_confirmar' uidb64=uid token=token %}
+
+Si no fuiste vos, ignorá este mensaje: tu contraseña sigue siendo la misma.
+
+Rayo Indumentaria
+{% endautoescape %}

@@ -1,7 +1,6 @@
 from datetime import datetime, time, timedelta
 from decimal import Decimal
 
-from django.contrib.admin.views.decorators import staff_member_required
 from django.core.paginator import Paginator
 from django.db.models import DecimalField, ExpressionWrapper, F, Sum
 from django.shortcuts import render
@@ -9,6 +8,8 @@ from django.utils import timezone
 
 from aplications.catalog.models import ProductoVariante
 from aplications.orders.models import Pedido, PedidoDetalle, PedidoEstado
+
+from aplications.panel.views import _contadores, staff_requerido
 
 from .utils.pdf_report import generate_sales_pdf
 
@@ -53,7 +54,7 @@ def _ganancia(pedidos):
     return resultado["total"] or Decimal("0")
 
 
-@staff_member_required
+@staff_requerido
 def report_dashboard(request):
     start_date, end_date = _rango_fechas(request)
 
@@ -110,10 +111,12 @@ def report_dashboard(request):
         'end': timezone.localtime(end_date - timedelta(days=1)).date(),
     }
 
-    return render(request, 'admin/reports_sales.html', context)
+    context.update(_contadores())
+    context["seccion"] = "reportes"
+    return render(request, "panel/reportes.html", context)
 
 
-@staff_member_required
+@staff_requerido
 def export_pdf(request):
     start_date, end_date = _rango_fechas(request)
     pedidos = _pedidos_vendidos(start_date, end_date)

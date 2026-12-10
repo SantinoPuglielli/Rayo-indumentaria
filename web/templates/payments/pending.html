@@ -1,14 +1,11 @@
 {% extends 'core/base.html' %}
+{% block title %}Pago pendiente{% endblock %}
 {% block content %}
-<div class="container text-center mt-5 text-light">
-  <h2 class="text-warning"><i class="bi bi-hourglass-split"></i> Pago pendiente</h2>
-  <p>Tu pago está siendo procesado. Cuando Mercado Pago lo confirme, tu pedido se actualizará automáticamente.</p>
-  {% if pedido %}<p class="text-secondary">Número de pedido: <strong>#{{ pedido.id }}</strong></p>{% endif %}
-  <div class="d-flex justify-content-center gap-2 mt-3">
-    {% if user.is_authenticated %}
-    <a href="{% url 'accounts:mis_pedidos' %}" class="btn btn-danger">Ver mis pedidos</a>
-    {% endif %}
-    <a href="/" class="btn btn-outline-light">Volver al inicio</a>
-  </div>
-</div>
+<div class="wrap"><div class="result">
+  <span class="ico wait"><i class="bi bi-hourglass-split"></i></span>
+  {% if pedido %}<span class="eyebrow">Pedido #{{ pedido.pk }}</span>{% endif %}
+  <h1 style="margin-top:10px">Tu pago está en proceso</h1>
+  <p>Mercado Pago todavía está procesando el pago. Apenas se acredite, tu pedido pasa a “Pagado” solo. No hace falta que vuelvas a pagar.</p>
+  <div class="acts"><a class="btn btn-red" href="{% url 'accounts:mis_pedidos' %}">Ver mis pedidos</a><a class="btn btn-ghost" href="{% url 'home' %}">Volver al inicio</a></div>
+</div></div>
 {% endblock %}

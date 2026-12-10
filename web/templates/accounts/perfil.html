@@ -1,217 +1,54 @@
-{% extends 'core/base.html' %}
-{% load static %}
-
-{% block content %}
-<style>
-  :root {
-    --rayo-red: #b51f24;
-    --rayo-dark: #0a0a0a;
-    --rayo-gray: #1a1a1a;
-    --rayo-border: #2a2a2a;
-  }
-
-  .perfil-container {
-    display: flex;
-    gap: 2rem;
-    padding: 2rem 0;
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-
-  .sidebar {
-    width: 220px;
-    background: #141414;
-    border: 1px solid var(--rayo-border);
-    border-radius: 10px;
-    padding: 1.5rem;
-    height: fit-content;
-    box-shadow: 0 0 10px rgba(181, 31, 36, 0.3);
-  }
-
-  .sidebar-title {
-    font-size: 1.2rem;
-    color: var(--rayo-red);
-    text-align: center;
-    margin-bottom: 1rem;
-    border-bottom: 1px solid #333;
-    padding-bottom: 0.5rem;
-  }
-
-  .sidebar-menu {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-
-  .sidebar-menu li {
-    margin: 10px 0;
-  }
-
-  .sidebar-menu a {
-    display: block;
-    text-decoration: none;
-    color: #ccc;
-    padding: 10px;
-    border-radius: 6px;
-    transition: 0.3s;
-  }
-
-  .sidebar-menu a:hover,
-  .sidebar-menu a.active {
-    background: var(--rayo-red);
-    color: #fff;
-  }
-
-  .perfil-content {
-    flex-grow: 1;
-    background: #111;
-    border: 1px solid var(--rayo-border);
-    border-radius: 10px;
-    padding: 2rem;
-    box-shadow: 0 0 15px rgba(0,0,0,0.4);
-  }
-
-  .perfil-header {
-    text-align: center;
-    margin-bottom: 2rem;
-  }
-
-  .perfil-header i {
-    font-size: 4rem;
-    color: var(--rayo-red);
-  }
-
-  .perfil-header h1 {
-    margin-top: 1rem;
-    color: #fff;
-    font-weight: 600;
-  }
-
-  .form-row {
-    display: flex;
-    gap: 1rem;
-    margin-bottom: 1rem;
-  }
-
-  .form-group {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .form-group label {
-    font-size: 0.9rem;
-    color: #ccc;
-    margin-bottom: 0.3rem;
-  }
-
-  .form-group input,
-  .form-group textarea {
-    background: #1b1b1b;
-    border: 1px solid var(--rayo-border);
-    color: #fff;
-    border-radius: 6px;
-    padding: 0.7rem;
-    font-size: 1rem;
-    outline: none;
-    transition: 0.3s;
-  }
-
-  .form-group input:focus,
-  .form-group textarea:focus {
-    border-color: var(--rayo-red);
-  }
-
-  .btn-save {
-    background: var(--rayo-red);
-    color: white;
-    border: none;
-    padding: 0.8rem;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: 0.3s;
-    font-size: 1rem;
-    font-weight: 600;
-    width: 100%;
-  }
-
-  .btn-save:hover {
-    background: #8a161a;
-  }
-
-  @media (max-width: 768px) {
-    .perfil-container {
-      flex-direction: column;
-    }
-
-    .sidebar {
-      width: 100%;
-    }
-
-    .form-row {
-      flex-direction: column;
-    }
-  }
-</style>
-
-<div class="perfil-container">
-  <!-- SIDEBAR -->
-  <aside class="sidebar">
-    <h2 class="sidebar-title">Mi cuenta</h2>
-    <ul class="sidebar-menu">
-      <li><a href="{% url 'accounts:perfil' %}" class="active"><i class="bi bi-person-circle"></i> Mi perfil</a></li>
-      <li><a href="{% url 'accounts:mis_pedidos' %}"><i class="bi bi-bag-check"></i> Mis pedidos</a></li>
-      <li><a href="{% url 'catalog:favoritos' %}"><i class="bi bi-heart me-2"></i> Favoritos</a></li>
-      <li><a href="#" data-bs-toggle="modal" data-bs-target="#logoutModal"><i class="bi bi-box-arrow-right"></i> Cerrar sesión</a></li>
-    </ul>
-  </aside>
-
-  <!-- CONTENIDO PERFIL -->
-  <section class="perfil-content">
-    <div class="perfil-header">
-      <i class="bi bi-person-circle"></i>
-      <h1>Mi Perfil</h1>
-    </div>
-
-    {% if messages %}
-      {% for message in messages %}
-        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-          {{ message }}
-          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-      {% endfor %}
-    {% endif %}
-
-    <form method="post">
-      {% csrf_token %}
-      <div class="form-row">
-        <div class="form-group">
-          <label for="nombre"><i class="bi bi-person"></i> Nombre</label>
-          <input type="text" id="nombre" name="nombre" value="{{ user.first_name }}" required>
-        </div>
-        <div class="form-group">
-          <label for="apellido"><i class="bi bi-person"></i> Apellido</label>
-          <input type="text" id="apellido" name="apellido" value="{{ user.last_name }}" required>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label for="email"><i class="bi bi-envelope"></i> Correo electrónico</label>
-        <input type="email" id="email" name="email" value="{{ user.email }}" required>
-      </div>
-
-      <div class="form-group">
-        <label for="telefono"><i class="bi bi-telephone"></i> Teléfono</label>
-        <input type="text" id="telefono" name="telefono" value="{{ perfil.telefono }}" required>
-      </div>
-
-      <div class="form-group">
-        <label for="direccion"><i class="bi bi-geo-alt"></i> Dirección</label>
-        <textarea id="direccion" name="direccion" rows="2" required>{{ perfil.direccion }}</textarea>
-      </div>
-
-      <button type="submit" class="btn-save"><i class="bi bi-save"></i> Guardar cambios</button>
-    </form>
-  </section>
+{% extends 'accounts/_cuenta.html' %}
+{% load rayo %}
+{% block title %}Mi cuenta{% endblock %}
+{% block crumb %}Mis datos{% endblock %}
+{% block cuenta %}
+<div class="stats-row">
+  <div class="stat"><span>Pedidos realizados</span><b>{{ cant_pedidos }}</b></div>
+  <div class="stat"><span>Favoritos guardados</span><b>{{ cant_favoritos }}</b></div>
+  <div class="stat"><span>Total comprado</span><b>{{ total_comprado|ars }}</b></div>
 </div>
+
+<form class="panel" method="post">{% csrf_token %}<input type="hidden" name="accion" value="datos">
+  <div class="panel-head"><div><h3>Datos personales</h3><p>Usamos estos datos para tus pedidos y para contactarte si hace falta.</p></div></div>
+  <div class="form-grid">
+    <div class="field"><label for="f_nombre">Nombre</label><input class="input" id="f_nombre" name="nombre" value="{{ user.first_name }}" autocomplete="given-name" required></div>
+    <div class="field"><label for="f_apellido">Apellido</label><input class="input" id="f_apellido" name="apellido" value="{{ user.last_name }}" autocomplete="family-name"></div>
+    <div class="field"><label for="f_email">Email</label><input class="input" id="f_email" type="email" name="email" value="{{ user.email }}" autocomplete="email" required></div>
+    <div class="field"><label for="f_tel">Teléfono <small>(opcional)</small></label><input class="input" id="f_tel" name="telefono" value="{{ perfil.telefono }}" autocomplete="tel" placeholder="+54 9 11 ..."></div>
+  </div>
+  <div class="panel-foot"><button class="btn btn-red btn-sm" type="submit">Guardar cambios</button></div>
+</form>
+
+<form class="panel" method="post">{% csrf_token %}<input type="hidden" name="accion" value="direccion">
+  <div class="panel-head"><div><h3>Dirección de envío</h3><p>A dónde mandamos tus compras.</p></div></div>
+  <div class="form-grid">
+    <div class="field full"><label for="f_dir">Calle y número</label><input class="input" id="f_dir" name="direccion" value="{{ perfil.direccion }}" autocomplete="street-address" placeholder="Ej: Av. Corrientes 1234, 5° B"></div>
+    <div class="field"><label for="f_ciudad">Ciudad</label><input class="input" id="f_ciudad" name="ciudad" value="{{ perfil.ciudad }}" autocomplete="address-level2"></div>
+    <div class="field"><label for="f_prov">Provincia</label><input class="input" id="f_prov" name="provincia" value="{{ perfil.provincia }}" autocomplete="address-level1" list="provincias"></div>
+    <div class="field"><label for="f_cp">Código postal</label><input class="input" id="f_cp" name="codigo_postal" value="{{ perfil.codigo_postal }}" autocomplete="postal-code"></div>
+    <div class="field"><label for="f_ind">Indicaciones <small>(opcional)</small></label><input class="input" id="f_ind" name="indicaciones" value="{{ perfil.indicaciones }}" placeholder="Timbre, horario, etc."></div>
+  </div>
+  <datalist id="provincias"><option>Buenos Aires</option><option>Ciudad Autónoma de Buenos Aires</option><option>Catamarca</option><option>Chaco</option><option>Chubut</option><option>Córdoba</option><option>Corrientes</option><option>Entre Ríos</option><option>Formosa</option><option>Jujuy</option><option>La Pampa</option><option>La Rioja</option><option>Mendoza</option><option>Misiones</option><option>Neuquén</option><option>Río Negro</option><option>Salta</option><option>San Juan</option><option>San Luis</option><option>Santa Cruz</option><option>Santa Fe</option><option>Santiago del Estero</option><option>Tierra del Fuego</option><option>Tucumán</option></datalist>
+  <div class="panel-foot"><button class="btn btn-red btn-sm" type="submit">Guardar dirección</button></div>
+</form>
+
+<form class="panel" method="post" id="seguridad">{% csrf_token %}<input type="hidden" name="accion" value="password">
+  <div class="panel-head"><div><h3>Contraseña</h3><p>Usá al menos 8 caracteres, con letras y números.</p></div></div>
+  <div class="form-grid">
+    <div class="field full"><label for="f_pa">Contraseña actual</label><input class="input" id="f_pa" type="password" name="actual" autocomplete="current-password" required></div>
+    <div class="field"><label for="f_pn">Nueva contraseña</label><input class="input" id="f_pn" type="password" name="nueva" autocomplete="new-password" required></div>
+    <div class="field"><label for="f_pn2">Repetir nueva contraseña</label><input class="input" id="f_pn2" type="password" name="nueva2" autocomplete="new-password" required></div>
+  </div>
+  <div class="panel-foot"><button class="btn btn-ghost btn-sm" type="submit">Cambiar contraseña</button></div>
+</form>
+
+<form class="panel" method="post">{% csrf_token %}<input type="hidden" name="accion" value="preferencias">
+  <div class="panel-head" style="margin-bottom:0"><div><h3>Preferencias</h3><p>Elegí qué querés recibir por email.</p></div></div>
+  <div style="display:grid;gap:16px;margin-top:20px">
+    <label class="toggle-row"><span>Novedades y lanzamientos</span><input type="checkbox" name="recibir_novedades" value="1" {% if perfil.recibir_novedades %}checked{% endif %}><span class="toggle"></span></label>
+    <label class="toggle-row"><span>Ofertas y descuentos</span><input type="checkbox" name="recibir_ofertas" value="1" {% if perfil.recibir_ofertas %}checked{% endif %}><span class="toggle"></span></label>
+  </div>
+  <div class="panel-foot"><button class="btn btn-ghost btn-sm" type="submit">Guardar preferencias</button></div>
+</form>
 {% endblock %}

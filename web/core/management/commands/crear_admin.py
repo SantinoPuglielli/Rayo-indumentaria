@@ -11,10 +11,9 @@ Uso: python manage.py crear_admin
 
 import os
 
+from aplications.accounts.models import PerfilUsuario, Rol, UsuarioEstado
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
-
-from aplications.accounts.models import PerfilUsuario, Rol, UsuarioEstado
 
 
 class Command(BaseCommand):

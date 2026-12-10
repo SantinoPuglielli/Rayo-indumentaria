@@ -214,7 +214,7 @@ class FlujoDeCompraTests(TestCase):
         rechazado = {**self._pago_aprobado(pedido), "status": "rejected"}
         with mock.patch("mercadopago.SDK", return_value=_sdk_falso(pago=rechazado)):
             resp = self.client.get(reverse("payments:retorno") + "?payment_id=999&status=approved")
-        self.assertContains(resp, "no se completó")
+        self.assertContains(resp, "No se completó")
 
         with mock.patch("mercadopago.SDK", return_value=_sdk_falso(pago=self._pago_aprobado(pedido))):
             resp = self.client.get(reverse("payments:retorno") + "?payment_id=999&status=approved")

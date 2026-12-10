@@ -1,0 +1,56 @@
+{% extends 'panel/_base.html' %}
+{% load static rayo %}
+{% block title %}Pedido #{{ p.pk }}{% endblock %}
+{% block content %}
+<div class="adm-title"><div><div class="crumbs"><a href="{% url 'panel:pedidos' %}">Pedidos</a> <i class="bi bi-chevron-right"></i> #{{ p.pk }}</div><h1>Pedido #{{ p.pk }} {% include 'panel/_estado.html' %}</h1><p>{{ p.fecha|date:"l j \d\e F \d\e Y, H:i" }} · {% include 'panel/_pago.html' %}</p></div></div>
+<div class="pform">
+  <div>
+    <div class="box-w" style="margin-bottom:16px"><h3>Productos <small>{{ p.cantidad_unidades }} unidad{{ p.cantidad_unidades|pluralize:"es" }}</small></h3>
+      <table class="tbl" style="margin-top:12px">
+        <tr><th>Producto</th><th class="hide-sm">Variante</th><th class="r">Cant.</th><th class="r hide-sm">Precio</th><th class="r">Subtotal</th></tr>
+        {% for d in detalles %}<tr><td><a class="prod" href="{% url 'panel:producto_editar' d.variante.producto_id %}">{% if d.variante.producto.imagen %}<img src="{{ d.variante.producto.imagen.url }}" alt="">{% endif %}<div><b>{{ d.variante.producto.nombre }}</b><span class="only-sm">{{ d.variante.color }} · {{ d.variante.talle }}</span></div></a></td><td class="hide-sm">{{ d.variante.color }} · {{ d.variante.talle }}</td><td class="r">{{ d.cantidad }}</td><td class="r hide-sm">{{ d.precio_unitario|ars }}</td><td class="r money">{{ d.subtotal|ars }}</td></tr>{% endfor %}
+      </table>
+      <div class="sum-list" style="margin:16px 12px 0 auto;max-width:300px">
+        <div><span>Subtotal</span><b>{{ p.subtotal|ars }}</b></div>
+        {% if p.descuento %}<div><span>Descuento transferencia</span><b style="color:var(--red)">-{{ p.descuento|ars }}</b></div>{% endif %}
+        <div class="tot"><span style="color:#141414">Total</span><b>{{ p.total|ars }}</b></div>
+      </div></div>
+    <div class="box-w"><h3>Pagos registrados</h3>
+      {% if pagos %}<div class="tbl-wrap"><table class="tbl" style="margin-top:12px"><tr><th>Fecha</th><th>Método</th><th>Referencia</th><th class="r">Monto</th></tr>
+        {% for pg in pagos %}<tr><td>{{ pg.fecha_pago|date:"j/m/Y H:i" }}</td><td>{{ pg.metodo_pago.nombre }}</td><td class="muted">{{ pg.referencia_externa|default:"—" }}</td><td class="r money">{{ pg.monto|ars }}</td></tr>{% endfor %}</table></div>
+      {% else %}<p class="muted" style="margin-top:10px">Todavía no hay pagos registrados.</p>{% endif %}</div>
+  </div>
+
+  <div>
+    <div class="box-w" style="margin-bottom:16px"><h3>Acciones</h3><div class="sub">Cambiá el estado del pedido</div>
+      <div class="act-grid">
+        {% if p.clase_estado == 'pend' %}
+          <form method="post" action="{% url 'panel:pedido_accion' p.pk %}" data-confirm="¿Confirmás que recibiste el pago? Se descuenta el stock.">{% csrf_token %}<input type="hidden" name="accion" value="confirmar"><button class="btn btn-red" type="submit"><i class="bi bi-check2"></i> Confirmar pago recibido</button></form>
+        {% endif %}
+        {% if p.clase_estado == 'paid' or p.clase_estado == 'ship' %}
+          <form method="post" action="{% url 'panel:pedido_accion' p.pk %}" id="envio" style="display:grid;gap:8px">{% csrf_token %}<input type="hidden" name="accion" value="{% if p.clase_estado == 'paid' %}enviar{% else %}seguimiento{% endif %}">
+            <div class="field"><label>Número de seguimiento <small class="muted">(opcional)</small></label><input class="input" name="numero_seguimiento" value="{{ p.numero_seguimiento }}" placeholder="Ej: AR-583920114"></div>
+            <button class="btn {% if p.clase_estado == 'paid' %}btn-red{% else %}btn-line{% endif %}" type="submit"><i class="bi bi-truck"></i> {% if p.clase_estado == 'paid' %}Marcar como enviado{% else %}Guardar seguimiento{% endif %}</button></form>
+        {% endif %}
+        {% if p.clase_estado == 'ship' %}
+          <form method="post" action="{% url 'panel:pedido_accion' p.pk %}">{% csrf_token %}<input type="hidden" name="accion" value="entregar"><button class="btn btn-dark" type="submit" style="color:#fff"><i class="bi bi-check2-all"></i> Marcar como entregado</button></form>
+        {% endif %}
+        {% if p.clase_estado == 'cancel' %}
+          <form method="post" action="{% url 'panel:pedido_accion' p.pk %}">{% csrf_token %}<input type="hidden" name="accion" value="pendiente"><button class="btn btn-line" type="submit"><i class="bi bi-arrow-counterclockwise"></i> Volver a pendiente</button></form>
+        {% elif p.clase_estado != 'done' %}
+          <form method="post" action="{% url 'panel:pedido_accion' p.pk %}" data-confirm="¿Cancelar el pedido #{{ p.pk }}? Si ya estaba pagado, el stock vuelve a la tienda (el reintegro del dinero se hace aparte).">{% csrf_token %}<input type="hidden" name="accion" value="cancelar"><button class="btn btn-line" type="submit" style="color:var(--red)"><i class="bi bi-x-lg"></i> Cancelar pedido</button></form>
+        {% endif %}
+        {% if p.clase_estado == 'done' %}<p class="muted" style="font-size:14px">Este pedido ya se entregó. 🎉</p>{% endif %}
+      </div></div>
+    <div class="box-w" style="margin-bottom:16px"><h3>Cliente</h3>
+      <div class="kv" style="margin-top:14px">
+        <div><span>Nombre</span><b>{{ p.usuario.get_full_name|default:p.usuario.username }}</b></div>
+        <div><span>Email</span><b><a href="mailto:{{ p.usuario.email }}">{{ p.usuario.email }}</a></b></div>
+        {% if perfil.telefono %}<div><span>Teléfono</span><b>{{ perfil.telefono }}</b></div>{% endif %}
+        <div><span>Envío a</span><b>{{ p.direccion }}</b></div>
+      </div>
+      {% if perfil.telefono %}<a class="btn btn-line btn-block" style="margin-top:16px" href="https://wa.me/{{ perfil.telefono|cut:' '|cut:'+'|cut:'-' }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Escribirle por WhatsApp</a>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,5 +1,6 @@
-from django.db import models
 from django.core.exceptions import ValidationError
+from django.db import models
+
 
 class CarouselSlide(models.Model):
     title = models.CharField("Título", max_length=120, blank=True)

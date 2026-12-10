@@ -1,8 +1,9 @@
 # Rayo Indumentaria – E-commerce en Django
 
 Tienda online con catálogo, carrito, favoritos, pedidos, pagos con **Mercado Pago** y
-**transferencia bancaria**, panel de administración (Jazzmin), reportes de ventas en PDF y
-registro de auditoría.
+**transferencia bancaria** (con descuento opcional), cuenta del cliente (datos, pedidos y
+favoritos), **panel de la tienda propio** para el dueño (pedidos, productos con talles y colores
+por botones, clientes, reportes en PDF, portada) y registro de actividad.
 
 - **Python 3.13** · **Django 5.2 LTS** (con soporte de seguridad hasta abril de 2028)
 - Base de datos: **PostgreSQL** en producción y **SQLite** en desarrollo, configurada con una
@@ -19,6 +20,7 @@ web/
 │   ├── cart/         # carrito en sesión
 │   ├── orders/       # pedidos + services.py (stock, confirmación de pago)
 │   ├── payments/     # Mercado Pago + transferencia
+│   ├── panel/        # panel de la tienda para el dueño (/panel/)
 │   ├── reports/      # reportes de ventas y PDF
 │   └── auditoria/    # registro de cambios
 ├── templates/
@@ -66,7 +68,17 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Con eso tenés la tienda en http://127.0.0.1:8000 y el admin en http://127.0.0.1:8000/admin/.
+`createsuperuser` te pide usuario, **email** y contraseña. Con eso tenés:
+
+- La tienda en http://127.0.0.1:8000
+- El **panel de la tienda**: entrás por el mismo *Iniciar sesión* de la tienda con tu email y
+  contraseña. Si el usuario es administrador, va directo a http://127.0.0.1:8000/panel/, y en
+  la tienda le aparece un botón **Panel** arriba a la derecha (los clientes no lo ven).
+- El admin técnico de Django (para casos raros) en http://127.0.0.1:8000/gestion-interna/
+  (se cambia con la variable `ADMIN_URL`).
+
+> Si el `.env` no tiene `SECRET_KEY`, dejá `DEBUG=True` (así viene en el ejemplo): en modo
+> desarrollo se usa una clave de prueba.
 
 Para correr los tests automáticos (no necesitan internet ni credenciales):
 
@@ -176,9 +188,14 @@ Con el botón *Simular notificación* podés probarlo.
 
 ### Transferencia bancaria
 El pedido queda **Pendiente de pago** y el cliente ve los datos bancarios. Cuando llega el
-comprobante, en el admin, en **Pedidos**, seleccionás el pedido y elegís la acción
-*Confirmar pago por transferencia*, o le cambiás el estado a *Pagado*. El stock se descuenta
-en ese momento. Si cancelás un pedido que ya estaba pagado, el stock vuelve.
+comprobante, en el **panel → Pedidos** (o desde el aviso *Para hacer hoy* del inicio del
+panel) abrís el pedido y tocás **Confirmar pago recibido**. El stock se descuenta en ese
+momento. Después podés marcarlo como **Enviado** (con número de seguimiento) y **Entregado**, y
+el cliente ve el avance en *Mis pedidos*. Si cancelás un pedido que ya estaba pagado, el
+stock vuelve.
+
+Con `DESCUENTO_TRANSFERENCIA=10` el cliente paga 10% menos eligiendo transferencia; el
+descuento se muestra en el carrito, en la ficha del producto y queda guardado en el pedido.
 
 ---
 
@@ -195,12 +212,18 @@ Todas están documentadas en [`web/.env.example`](web/.env.example). Las princip
 | `MP_ACCESS_TOKEN` | para Mercado Pago | Sin ella, el botón muestra que el pago no está disponible |
 | `MP_WEBHOOK_SECRET` | recomendada | Valida la firma de los avisos de Mercado Pago |
 | `SITE_URL` | no en Render | URL pública, sin `/` final |
+| `DESCUENTO_TRANSFERENCIA` | no | % de descuento pagando por transferencia (0 = sin descuento) |
+| `TIENDA_WHATSAPP`, `TIENDA_INSTAGRAM`, `TIENDA_EMAIL`, `TIENDA_DIRECCION`, `TIENDA_HORARIOS`, `TIENDA_DESDE` | no | Contacto que se muestra en el footer y en *Nosotros* |
+| `TIENDA_AVISOS` | no | Frases de la barra roja de arriba, separadas por `\|` |
+| `EMAIL_URL` | para recuperar contraseña | Servidor de mail; sin ella los mails salen por consola |
+| `ADMIN_URL` | no | Dirección del admin técnico de Django (por defecto `gestion-interna/`) |
 
 ## 5. Comandos útiles
 
 | Comando | Qué hace |
 |---|---|
 | `python manage.py cargar_demo` | Carga el catálogo de ejemplo (`--forzar` para cargarlo aunque ya haya productos) |
+| `python manage.py createsuperuser` | Crea un administrador a mano (después entra al panel con su email) |
 | `python manage.py crear_admin` | Crea el superusuario definido en las variables `DJANGO_SUPERUSER_*` |
 | `python manage.py test` | Corre los tests |
 | `python manage.py check --deploy` | Revisa la configuración de seguridad de producción |

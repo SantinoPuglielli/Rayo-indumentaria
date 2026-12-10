@@ -52,8 +52,14 @@ class RolFuncion(models.Model):
 class PerfilUsuario(models.Model):
     usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="perfil")
     estado = models.ForeignKey(UsuarioEstado, on_delete=models.PROTECT, related_name="usuarios")
-    direccion = models.CharField(max_length=255)
+    direccion = models.CharField("Calle y número", max_length=255, blank=True)
+    ciudad = models.CharField(max_length=100, blank=True)
+    provincia = models.CharField(max_length=100, blank=True)
+    codigo_postal = models.CharField("Código postal", max_length=12, blank=True)
+    indicaciones = models.CharField(max_length=200, blank=True)
     telefono = models.CharField(max_length=30, blank=True)
+    recibir_novedades = models.BooleanField(default=True)
+    recibir_ofertas = models.BooleanField(default=True)
     rol = models.ForeignKey(Rol, on_delete=models.PROTECT, related_name="usuarios")
 
     class Meta:
@@ -62,6 +68,16 @@ class PerfilUsuario(models.Model):
 
     def __str__(self):
         return f"{self.usuario} ({self.rol})"
+
+    @property
+    def direccion_completa(self):
+        partes = [self.direccion, self.ciudad, self.provincia]
+        texto = ", ".join(p for p in partes if p)
+        if self.codigo_postal:
+            texto += f" ({self.codigo_postal})"
+        if self.indicaciones:
+            texto += f" · {self.indicaciones}"
+        return texto
 
 
 

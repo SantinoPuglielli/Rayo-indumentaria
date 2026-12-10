@@ -1,0 +1,57 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% block title %}Sobre nosotros{% endblock %}
+{% block content %}
+{# Los textos de esta página se editan acá mismo. Los datos de contacto salen de las variables TIENDA_* (.env). #}
+<div class="wrap">
+  <div class="page-head" style="padding-bottom:0"><div class="crumbs"><a href="{% url 'home' %}">Inicio</a> <i class="bi bi-chevron-right"></i> <span style="color:#fff">Sobre nosotros</span></div></div>
+  <div class="about-hero">
+    <div><span class="eyebrow">Nuestra historia</span><h1 class="h-display">Somos<br>Rayo<em>.</em></h1></div>
+    <p>Nacimos con una idea simple: ropa básica, bien hecha y a un precio justo. Prendas que se usan todos los días y aguantan el ritmo de quien las lleva.</p>
+  </div>
+  <div class="about-photo collage">
+    {% for p in fotos|slice:":3" %}<img src="{{ p.imagen.url }}" alt="{{ p.nombre }}">{% empty %}<img src="{% static 'img/placeholder.png' %}" alt="" style="object-fit:contain;padding:80px;background:#161616">{% endfor %}
+    {% if tienda.direccion %}<div class="float-card"><span class="go" style="flex:none"><i class="bi bi-geo-alt"></i></span><div class="meta"><b>Nuestro local</b><span>{{ tienda.direccion }}</span></div></div>{% endif %}
+  </div>
+
+  <section class="section"><div class="story">
+    <div class="pics">{% for p in fotos|slice:"3:5" %}<div><img src="{{ p.imagen.url }}" alt=""></div>{% endfor %}</div>
+    <div><span class="eyebrow">Cómo empezó</span>
+      <h2 class="h-display">De un taller chico a todo el país</h2>
+      <p>Rayo arrancó vendiendo remeras entre amigos y por redes. Con el tiempo sumamos buzos, camperas y accesorios, siempre con la misma regla: si no lo usaríamos nosotros, no lo vendemos.</p>
+      <p>Elegimos cada tela, controlamos cada costura y despachamos los pedidos nosotros mismos. Somos un equipo chico y eso se nota en la atención: del otro lado siempre hay una persona.</p>
+      <a class="btn btn-red" href="{% url 'catalog:list' %}" style="margin-top:10px">Conocé la colección <i class="bi bi-arrow-right"></i></a></div>
+  </div></section>
+
+  <div class="numbers">
+    {% if tienda.desde %}<div><b>{{ tienda.desde }}</b><span>Año en que empezamos</span></div>{% endif %}
+    <div><b>{{ total_productos }}</b><span>Productos en la tienda</span></div>
+    <div><b>{{ total_clientes }}<em>.</em></b><span>Clientes registrados</span></div>
+    <div><b>AR</b><span>Envíos a todo el país</span></div>
+    {% if not tienda.desde %}<div><b>2<em>×</em></b><span>Formas de pago: Mercado Pago y transferencia</span></div>{% endif %}
+  </div>
+
+  <section class="section"><div class="section-head"><div><span class="eyebrow">Lo que nos importa</span><h2 class="h-section" style="margin-top:10px">Nuestros valores</h2></div></div>
+    <div class="values">
+      <div class="value"><span class="n">01</span><h3>Calidad que dura</h3><p>Algodón peinado y frisas de buen gramaje. Prendas pensadas para lavarse mil veces y seguir igual.</p></div>
+      <div class="value"><span class="n">02</span><h3>Precio justo</h3><p>Sin intermediarios. Vendemos directo para que pagues lo que la prenda vale.</p></div>
+      <div class="value"><span class="n">03</span><h3>Atención real</h3><p>Te respondemos nosotros por WhatsApp e Instagram. Cambios simples y sin vueltas.</p></div>
+    </div></section>
+
+  <div class="visit" style="margin-bottom:40px">
+    <div class="txt"><span class="eyebrow">Contacto</span><h2 class="h-display">Hablemos</h2>
+      <ul>
+        {% if tienda.direccion %}<li><i class="bi bi-geo-alt"></i><div><b>Dirección</b><span>{{ tienda.direccion }}</span></div></li>{% endif %}
+        {% if tienda.horarios %}<li><i class="bi bi-clock"></i><div><b>Horarios</b><span>{{ tienda.horarios }}</span></div></li>{% endif %}
+        {% if tienda.whatsapp %}<li><i class="bi bi-whatsapp"></i><div><b>WhatsApp</b><span>+{{ tienda.whatsapp }}</span></div></li>{% endif %}
+        {% if tienda.instagram %}<li><i class="bi bi-instagram"></i><div><b>Instagram</b><span>@{{ tienda.instagram }}</span></div></li>{% endif %}
+        {% if tienda.email %}<li><i class="bi bi-envelope"></i><div><b>Email</b><span>{{ tienda.email }}</span></div></li>{% endif %}
+        {% if not tienda.whatsapp and not tienda.email and not tienda.instagram %}<li><i class="bi bi-info-circle"></i><div><b>Datos de contacto</b><span>Se configuran con las variables TIENDA_WHATSAPP, TIENDA_EMAIL e TIENDA_INSTAGRAM.</span></div></li>{% endif %}
+      </ul>
+      {% if tienda.whatsapp %}<a class="btn btn-red" href="https://wa.me/{{ tienda.whatsapp }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Escribinos</a>{% endif %}
+      {% if tienda.direccion %}<a class="btn btn-ghost" style="margin-left:6px" href="https://www.google.com/maps/search/?api=1&query={{ tienda.direccion|urlencode }}" target="_blank" rel="noopener">Cómo llegar</a>{% endif %}
+    </div>
+    <div class="map"><div class="pin"><i class="bi bi-lightning-charge-fill"></i><span>Rayo Indumentaria</span></div></div>
+  </div>
+</div>
+{% endblock %}
