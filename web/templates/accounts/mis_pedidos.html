@@ -211,7 +211,7 @@
           <td>
             {% if pedido.estado.nombre|lower == 'entregado' %}
             <span class="badge badge-success">Entregado</span>
-            {% elif pedido.estado.nombre|lower == 'pendiente' %}
+            {% elif pedido.estado.nombre|lower == 'pendiente de pago' %}
             <span class="badge badge-warning">Pendiente</span>
             {% elif pedido.estado.nombre|lower == 'cancelado' %}
             <span class="badge badge-secondary">Cancelado</span>

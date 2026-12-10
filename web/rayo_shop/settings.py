@@ -1,164 +1,256 @@
-import os
-import environ
-from pathlib import Path
-from dotenv import load_dotenv
+"""
+Configuración de Django para Rayo Indumentaria.
 
-# Cargar variables del entorno (.env)
-load_dotenv()
+Toda la configuración que cambia entre tu PC y el servidor se lee de
+variables de entorno (o de un archivo `.env` en desarrollo). Mirá
+`.env.example` para ver la lista completa.
+
+- En desarrollo: sin configurar nada usa SQLite y DEBUG=True.
+- En producción: definir DEBUG=False, SECRET_KEY, DATABASE_URL, etc.
+"""
+
+from pathlib import Path
+
+import environ
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
 env = environ.Env()
+# El .env es opcional: en el host las variables se cargan desde su panel.
 environ.Env.read_env(BASE_DIR / ".env")
 
 # -----------------------------------------------------------
-# 🔐 Seguridad y modo debug
+# Seguridad y modo debug
 # -----------------------------------------------------------
-SECRET_KEY = os.getenv('SECRET_KEY', 'dev-secret')
-DEBUG = env.bool("DEBUG", True)
+DEBUG = env.bool("DEBUG", default=False)
 
-ALLOWED_HOSTS = [
-    "127.0.0.1",
-    "localhost",
-    ".ngrok-free.app",     # Permite túneles de ngrok para entorno sandbox
-    ".ngrok-free.dev",
-]
+SECRET_KEY = env("SECRET_KEY", default="")
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = "django-insecure-solo-para-desarrollo-local"
+    else:
+        raise ImproperlyConfigured(
+            "Falta la variable de entorno SECRET_KEY (obligatoria con DEBUG=False)."
+        )
 
-CSRF_TRUSTED_ORIGINS = [
-    "https://*.ngrok-free.app",
-    "https://*.ngrok-free.dev",
-    "http://127.0.0.1:8000",
-    "http://localhost:8000",
-]
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+
+# Render define esta variable automáticamente con el dominio del servicio.
+RENDER_EXTERNAL_HOSTNAME = env("RENDER_EXTERNAL_HOSTNAME", default="")
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")
+
+# URL pública del sitio, sin "/" al final. Mercado Pago la usa para volver
+# al sitio y para mandar las notificaciones (webhook).
+SITE_URL = env("SITE_URL", default="").rstrip("/")
+if not SITE_URL:
+    SITE_URL = (
+        f"https://{RENDER_EXTERNAL_HOSTNAME}" if RENDER_EXTERNAL_HOSTNAME else "http://127.0.0.1:8000"
+    )
 
 # -----------------------------------------------------------
-# 🧱 Aplicaciones instaladas
+# Aplicaciones instaladas
 # -----------------------------------------------------------
 INSTALLED_APPS = [
-    "jazzmin",
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
-
+    "jazzmin",  # tiene que ir antes de django.contrib.admin
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "whitenoise.runserver_nostatic",
+    "django.contrib.staticfiles",
     # Apps del proyecto
-    'aplications.accounts',
-    'aplications.catalog',
-    'aplications.cart',
-    'aplications.orders',
-    'aplications.payments',   # ⚡ Tu nueva app de pagos (Mercado Pago)
-    'aplications.reports',
-    'core',
-    'aplications.auditoria',
+    "core",
+    "aplications.accounts",
+    "aplications.catalog",
+    "aplications.cart",
+    "aplications.orders",
+    "aplications.payments",
+    "aplications.reports",
+    "aplications.auditoria",
 ]
 
 # -----------------------------------------------------------
-# ⚙️ Middleware
+# Middleware
 # -----------------------------------------------------------
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # sirve los archivos estáticos
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = 'rayo_shop.urls'
+ROOT_URLCONF = "rayo_shop.urls"
 
-# -----------------------------------------------------------
-# 🎨 Templates
-# -----------------------------------------------------------
 TEMPLATES = [
     {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR / 'templates'],
-        'APP_DIRS': True,
-        'OPTIONS': {
-            'context_processors': [
-                'django.template.context_processors.debug',
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
-                'core.context_processors.carousel_slides',
-                'core.context_processors.layout_meta',
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.debug",
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+                "core.context_processors.carousel_slides",
+                "core.context_processors.layout_meta",
             ],
         },
     },
 ]
 
-WSGI_APPLICATION = 'rayo_shop.wsgi.application'
+WSGI_APPLICATION = "rayo_shop.wsgi.application"
 
 # -----------------------------------------------------------
-# 💾 Base de datos (SQL Server)
+# Base de datos
 # -----------------------------------------------------------
+# Se configura con una sola variable, DATABASE_URL. Ejemplos:
+#   PostgreSQL: postgres://usuario:clave@host:5432/nombre_db
+#   SQLite:     sqlite:///db.sqlite3   (por defecto si no se define nada)
 DATABASES = {
-    "default": {
-        "ENGINE": "mssql",
-        "NAME": "Rayo indumentaria",
-        "HOST": r"localhost\SQLEXPRESS",
-        "OPTIONS": {
-            "driver": "ODBC Driver 17 for SQL Server",
-            "trusted_connection": "yes",
-        },
-    }
+    "default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
 }
+DATABASES["default"]["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=60)
+DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 
-AUTH_PASSWORD_VALIDATORS = []
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # -----------------------------------------------------------
-# 🌎 Localización
+# Contraseñas
 # -----------------------------------------------------------
-LANGUAGE_CODE = 'es-ar'
-TIME_ZONE = 'America/Argentina/Buenos_Aires'
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+
+LOGIN_URL = "/accounts/login/"
+LOGIN_REDIRECT_URL = "/"
+
+# -----------------------------------------------------------
+# Localización
+# -----------------------------------------------------------
+LANGUAGE_CODE = "es-ar"
+TIME_ZONE = "America/Argentina/Buenos_Aires"
 USE_I18N = True
 USE_TZ = True
 
 # -----------------------------------------------------------
-# 🖼️ Archivos estáticos y media
+# Archivos estáticos (CSS, JS, imágenes del diseño) y media (subidos)
 # -----------------------------------------------------------
-STATIC_URL = '/static/'
-STATICFILES_DIRS = [BASE_DIR / 'core' / 'static']
-STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATIC_URL = "/static/"
+STATICFILES_DIRS = [BASE_DIR / "core" / "static"]
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
-MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+# Si se define CLOUDINARY_URL, las imágenes que se suben desde el admin se
+# guardan en Cloudinary. Es necesario en hosts gratuitos (como Render), que
+# borran los archivos subidos cada vez que el servicio se reinicia.
+CLOUDINARY_URL = env("CLOUDINARY_URL", default="")
+USE_CLOUDINARY = bool(CLOUDINARY_URL)
+
+if USE_CLOUDINARY:
+    INSTALLED_APPS += ["cloudinary_storage", "cloudinary"]
+    CLOUDINARY_STORAGE = {"PREFIX": env("CLOUDINARY_PREFIX", default="rayo")}
+    _media_backend = "cloudinary_storage.storage.MediaCloudinaryStorage"
+else:
+    _media_backend = "django.core.files.storage.FileSystemStorage"
+
+STORAGES = {
+    "default": {"BACKEND": _media_backend},
+    "staticfiles": {
+        "BACKEND": (
+            "django.contrib.staticfiles.storage.StaticFilesStorage"
+            if DEBUG
+            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        )
+    },
+}
+
+# Sin Cloudinary, Django sirve /media/ directamente (válido para una demo).
+SERVE_MEDIA = env.bool("SERVE_MEDIA", default=not USE_CLOUDINARY)
 
 # -----------------------------------------------------------
-# 💰 Mercado Pago (modo sandbox)
+# Seguridad en producción (HTTPS)
 # -----------------------------------------------------------
-# ✅ Usá el token de prueba desde .env
-MERCADOPAGO_ACCESS_TOKEN = env("MP_ACCESS_TOKEN", default="TEST-xxxxxxxxxxxxxxxxxxxxxxxxxxxx")
-
-# ✅ URL pública o de ngrok (para webhook)
-SITE_URL = env("SITE_URL", default="http://127.0.0.1:8000")
+if not DEBUG:
+    # El host termina el HTTPS en su proxy y le avisa a Django con este header.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=60 * 60 * 24 * 30)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "same-origin"
+    # Mercado Pago necesita poder abrir su checkout desde nuestro sitio.
+    SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin-allow-popups"
 
 # -----------------------------------------------------------
-# 🎨 Jazzmin - panel administrativo
+# Logs (en el host se ven en la consola / panel de logs)
 # -----------------------------------------------------------
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"simple": {"format": "[{levelname}] {name}: {message}", "style": "{"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "simple"}},
+    "root": {"handlers": ["console"], "level": "INFO"},
+    "loggers": {
+        "django": {"handlers": ["console"], "level": env("DJANGO_LOG_LEVEL", default="INFO"), "propagate": False},
+    },
+}
 
+# -----------------------------------------------------------
+# Mercado Pago
+# -----------------------------------------------------------
+# Access Token: de prueba (cuenta vendedora de prueba) o de producción.
+# Se obtiene en https://www.mercadopago.com.ar/developers/panel
+MERCADOPAGO_ACCESS_TOKEN = env("MP_ACCESS_TOKEN", default="")
+# Clave secreta de las notificaciones (Webhooks) para validar la firma.
+MERCADOPAGO_WEBHOOK_SECRET = env("MP_WEBHOOK_SECRET", default="")
+# Texto que aparece en el resumen de tarjeta del comprador.
+MERCADOPAGO_STATEMENT_DESCRIPTOR = env("MP_STATEMENT_DESCRIPTOR", default="RAYO INDUMENTARIA")
+
+# -----------------------------------------------------------
+# Transferencia bancaria (datos que se muestran al cliente)
+# -----------------------------------------------------------
+TRANSFERENCIA = {
+    "cbu": env("TRANSFER_CBU", default="0000003100033491289794"),
+    "alias": env("TRANSFER_ALIAS", default="RAYO.INDUMENTARIA"),
+    "titular": env("TRANSFER_TITULAR", default="RAYO INDUMENTARIA SRL"),
+    "contacto": env("TRANSFER_CONTACTO", default=""),
+}
+
+# -----------------------------------------------------------
+# Jazzmin - panel administrativo
+# -----------------------------------------------------------
 JAZZMIN_SETTINGS = {
     "site_title": "Panel Rayo Indumentaria",
     "site_header": "Rayo Indumentaria",
     "site_brand": "Rayo Admin",
     "site_logo": "img/logo.png",
-    "site_icon": "img/favicon.png",
+    "site_icon": "img/logo.png",
     "welcome_sign": "Bienvenido al panel de administración de Rayo Indumentaria",
-    "copyright": "Rayo Indumentaria © 2025",
+    "copyright": "Rayo Indumentaria",
     "show_sidebar": True,
     "navigation_expanded": True,
-
     "topmenu_links": [
         {"name": "Inicio", "url": "admin:index", "icon": "fas fa-home"},
         {"name": "Ver sitio", "url": "/", "icon": "fas fa-globe"},
-       {"name": "Reportes", "url": "/reports/", "icon": "fas fa-chart-line"},
+        {"name": "Reportes", "url": "/reports/", "icon": "fas fa-chart-line"},
     ],
-
-    # Íconos para apps y modelos
     "icons": {
         "accounts": "fas fa-users",
         "catalog": "fas fa-tshirt",
@@ -167,36 +259,25 @@ JAZZMIN_SETTINGS = {
         "reports": "fas fa-chart-line",
         "auth": "fas fa-user-shield",
     },
-
-    # Orden y estructura de menú lateral
     "order_with_respect_to": ["accounts", "catalog", "orders", "payments", "reports"],
-
-    # 🚫 Ocultamos modelos secundarios o técnicos
     "hide_models": [
-    "accounts.PerfilUsuario",
-    "accounts.UsuarioEstado",
-    "accounts.Rol",
-    "accounts.Funcion",
-    "accounts.RolFuncion",
+        "accounts.PerfilUsuario",
+        "accounts.UsuarioEstado",
+        "accounts.Rol",
+        "accounts.Funcion",
+        "accounts.RolFuncion",
     ],
-    # Enlaces rápidos personalizados
     "custom_links": {
-        "reports": [{
-            "name": "Ver reportes",
-            "url": "/reports/",
-            "icon": "fas fa-chart-line",
-        }],
+        "reports": [{"name": "Ver reportes", "url": "/reports/", "icon": "fas fa-chart-line"}],
     },
-
-    "show_ui_builder": True,
+    "show_ui_builder": False,
     "changeform_format": "horizontal_tabs",
     "language_chooser": False,
 }
 
-
 JAZZMIN_UI_TWEAKS = {
     "theme": "darkly",
-    "dark_mode_theme": "cyborg",
+    "default_theme_mode": "dark",
     "navbar": "navbar-dark navbar-danger",
     "sidebar": "sidebar-dark-danger",
     "brand_colour": "navbar-danger",
@@ -204,7 +285,3 @@ JAZZMIN_UI_TWEAKS = {
     "button_classes": {"primary": "btn-danger", "secondary": "btn-dark"},
     "actions_sticky_top": True,
 }
-
-
-LOGIN_URL = '/accounts/login/'
-LOGIN_REDIRECT_URL = '/'

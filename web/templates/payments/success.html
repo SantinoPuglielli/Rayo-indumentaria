@@ -1,8 +1,14 @@
 {% extends 'core/base.html' %}
 {% block content %}
 <div class="container text-center mt-5 text-light">
-  <h2 class="text-success">✅ ¡Pago aprobado!</h2>
+  <h2 class="text-success"><i class="bi bi-check-circle"></i> ¡Pago aprobado!</h2>
   <p>Tu compra fue procesada correctamente. Gracias por elegir Rayo Indumentaria.</p>
-  <a href="/" class="btn btn-danger mt-3">Volver al inicio</a>
+  {% if pedido %}<p class="text-secondary">Número de pedido: <strong>#{{ pedido.id }}</strong></p>{% endif %}
+  <div class="d-flex justify-content-center gap-2 mt-3">
+    {% if pedido and user.is_authenticated %}
+    <a href="{% url 'orders:detalle_pedido' pedido.id %}" class="btn btn-danger">Ver mi pedido</a>
+    {% endif %}
+    <a href="/" class="btn btn-outline-light">Volver al inicio</a>
+  </div>
 </div>
 {% endblock %}

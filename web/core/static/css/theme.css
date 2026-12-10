@@ -1355,3 +1355,9 @@ label.form-label,
   z-index: 9999;
 }
 
+
+/* Botones del carrito como <button> dentro de formularios POST */
+.cart-inline-form { display: inline-flex; margin: 0; }
+button.cart-qty-btn, button.cart-item-delete { padding: 0; cursor: pointer; }
+.cart-confirm-btn--mp { background: #009ee3; }
+.cart-confirm-btn--mp:hover { background: #007eb5; box-shadow: 0 4px 15px rgba(0, 158, 227, 0.4); }

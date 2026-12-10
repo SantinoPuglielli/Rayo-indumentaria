@@ -1,0 +1,40 @@
+# Blueprint de Render: https://render.com/docs/blueprint-spec
+# Crea el servicio web gratuito. La base de datos PostgreSQL se crea aparte
+# (en Neon, gratis y sin vencimiento) y se carga en DATABASE_URL.
+services:
+  - type: web
+    name: rayo-indumentaria
+    runtime: python
+    plan: free
+    rootDir: web
+    buildCommand: ./build.sh
+    startCommand: gunicorn rayo_shop.wsgi:application --workers 2 --timeout 60
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13"
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: CLOUDINARY_URL
+        sync: false
+      - key: MP_ACCESS_TOKEN
+        sync: false
+      - key: MP_WEBHOOK_SECRET
+        sync: false
+      - key: DJANGO_SUPERUSER_USERNAME
+        value: admin
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
+      - key: TRANSFER_CBU
+        sync: false
+      - key: TRANSFER_ALIAS
+        sync: false
+      - key: TRANSFER_TITULAR
+        sync: false
+      - key: TRANSFER_CONTACTO
+        sync: false

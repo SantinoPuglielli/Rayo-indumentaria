@@ -1,5 +1,20 @@
-from django.contrib import admin
+from django.contrib import admin, messages
+
+from aplications.payments.models import MetodoPago, Pago
+
+from . import services
 from .models import Pedido, PedidoDetalle
+
+
+class PagoInline(admin.TabularInline):
+    model = Pago
+    extra = 0
+    can_delete = False
+    fields = ("fecha_pago", "metodo_pago", "monto", "estado", "referencia_externa")
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
 
 # -------------------------------------------
 # 🔍 Vista detallada de productos del pedido
@@ -43,28 +58,48 @@ class PedidoAdmin(admin.ModelAdmin):
         "id",
         "usuario",
         "estado",
+        "metodo_pago",
         "total",
         "direccion",
         "fecha",
         "numero_factura",
     )
-    list_filter = ("estado", "fecha")
+    list_filter = ("estado", "metodo_pago", "fecha")
     search_fields = ("usuario__username", "numero_factura", "direccion")
-    inlines = [PedidoDetalleInline]
+    inlines = [PedidoDetalleInline, PagoInline]
     ordering = ("-fecha",)
+    list_select_related = ("usuario", "estado", "metodo_pago")
+    actions = ["confirmar_pago_transferencia", "cancelar_pedidos"]
 
-    # CAMBIO: estado ya NO es readonly
+    # El estado se puede editar (por ejemplo: Pagado -> Enviado -> Entregado).
     readonly_fields = (
         "usuario",
+        "metodo_pago",
         "total",
         "direccion",
-        "numero_factura",
         "fecha",
     )
 
-    # PERMITIR editar el pedido
-    def has_change_permission(self, request, obj=None):
-        return True
+    def save_model(self, request, obj, form, change):
+        estado_anterior = None
+        if change and "estado" in form.changed_data:
+            estado_anterior = Pedido.objects.get(pk=obj.pk).estado
+        super().save_model(request, obj, form, change)
+        if estado_anterior is not None:
+            # Mantiene stock y pagos coherentes con el estado elegido.
+            services.sincronizar_estado(obj, estado_anterior)
+
+    @admin.action(description="Confirmar pago por transferencia (descuenta stock)")
+    def confirmar_pago_transferencia(self, request, queryset):
+        for pedido in queryset:
+            services.confirmar_pago(pedido.pk, MetodoPago.TRANSFERENCIA)
+        self.message_user(request, f"{queryset.count()} pedido(s) marcados como pagados.", messages.SUCCESS)
+
+    @admin.action(description="Cancelar pedidos (devuelve stock si correspondía)")
+    def cancelar_pedidos(self, request, queryset):
+        for pedido in queryset:
+            services.cancelar_pedido(pedido.pk)
+        self.message_user(request, f"{queryset.count()} pedido(s) cancelados.", messages.WARNING)
 
     # Mantener deshabilitados: agregar, eliminar
     def has_add_permission(self, request):
@@ -75,8 +110,7 @@ class PedidoAdmin(admin.ModelAdmin):
 
     def get_actions(self, request):
         actions = super().get_actions(request)
-        if "delete_selected" in actions:
-            del actions["delete_selected"]
+        actions.pop("delete_selected", None)
         return actions
 
 

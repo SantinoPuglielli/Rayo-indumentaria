@@ -144,9 +144,9 @@
         // Extraer solo el contenido del carrito (sin el layout base)
         const parser = new DOMParser();
         const doc = parser.parseFromString(html, 'text/html');
-        const content = doc.querySelector('.container') || doc.body;
+        const content = doc.querySelector('.cart-modern-container') || doc.querySelector('.cart-empty-state');
 
-        cartContent.innerHTML = content.innerHTML;
+        cartContent.innerHTML = content ? content.outerHTML : '<div class="alert alert-danger m-3">Error al cargar el carrito</div>';
 
         // Re-adjuntar event listeners para los botones del carrito
         attachCartEventListeners();
@@ -158,55 +158,25 @@
     }
 
     function attachCartEventListeners() {
-      // Interceptar clics en botones de cantidad y eliminar
-      document.querySelectorAll('#cart-content a[href*="/cart/"]').forEach(link => {
-        link.addEventListener('click', async function (e) {
+      // Los botones del carrito (+, −, eliminar, vaciar) son formularios POST:
+      // los enviamos por fetch para no salir del panel lateral.
+      // Los formularios de pago (/pago/...) se envían normalmente.
+      document.querySelectorAll('#cart-content form[action*="/cart/"]').forEach(form => {
+        form.addEventListener('submit', async function (e) {
           e.preventDefault();
-          const url = this.getAttribute('href');
-
           try {
-            await fetch(url, {
-              method: 'GET',
-              headers: {
-                'X-CSRFToken': csrftoken
-              }
+            await fetch(form.action, {
+              method: 'POST',
+              body: new FormData(form),
+              headers: { 'X-CSRFToken': csrftoken, 'X-Requested-With': 'XMLHttpRequest' }
             });
-
-            // Recargar el contenido del carrito
             await loadCartContent();
-
-            // Actualizar el contador del badge
             updateCartBadge();
-
           } catch (error) {
             console.error('Error:', error);
           }
         });
       });
-
-      // Interceptar el formulario de Mercado Pago
-      const mpForm = document.querySelector('#cart-content #mp-form');
-      if (mpForm) {
-        mpForm.addEventListener('submit', async (e) => {
-          e.preventDefault();
-
-          try {
-            const res = await fetch(e.target.action, {
-              method: 'POST',
-              headers: { 'X-CSRFToken': csrftoken },
-            });
-
-            const data = await res.json();
-            if (data.init_point) {
-              window.location.href = data.init_point;
-            } else {
-              alert(data.error || 'No se pudo iniciar el pago');
-            }
-          } catch (err) {
-            alert('Error de red al crear la preferencia');
-          }
-        });
-      }
     }
 
     async function updateCartBadge() {

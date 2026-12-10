@@ -36,6 +36,16 @@
         </div>
     </div>
 
+    {% if pedido.metodo_pago %}
+    <p class="text-secondary">Método de pago: <strong>{{ pedido.metodo_pago.nombre }}</strong></p>
+    {% endif %}
+    {% if pedido.estado.nombre == 'Pendiente de pago' and pedido.metodo_pago.nombre == 'Transferencia bancaria' %}
+    <div class="alert alert-warning">
+      Este pedido está esperando tu transferencia.
+      <a href="{% url 'payments:transferencia_datos' pedido.id %}" class="alert-link">Ver datos para transferir</a>.
+    </div>
+    {% endif %}
+
     <!-- Detalle de productos -->
     <h4 class="mb-3">Productos del pedido</h4>
 

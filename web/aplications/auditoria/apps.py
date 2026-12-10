@@ -7,4 +7,4 @@ class AuditoriaConfig(AppConfig):
 
 
     def ready(self):
-        import aplications.auditoria.signals
+        pass

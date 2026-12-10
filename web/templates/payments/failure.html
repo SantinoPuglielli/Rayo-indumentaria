@@ -1,8 +1,11 @@
 {% extends 'core/base.html' %}
 {% block content %}
 <div class="container text-center mt-5 text-light">
-  <h2 class="text-danger">❌ Error en el pago</h2>
-  <p>Ocurrió un problema al procesar tu compra. Intentá nuevamente.</p>
-  <a href="/" class="btn btn-outline-light mt-3">Volver al inicio</a>
+  <h2 class="text-danger"><i class="bi bi-x-circle"></i> El pago no se completó</h2>
+  <p>El pago fue rechazado o cancelado. Tus productos siguen en el carrito para que lo intentes de nuevo.</p>
+  <div class="d-flex justify-content-center gap-2 mt-3">
+    <a href="{% url 'cart:view' %}" class="btn btn-danger">Volver al carrito</a>
+    <a href="/" class="btn btn-outline-light">Volver al inicio</a>
+  </div>
 </div>
 {% endblock %}

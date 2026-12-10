@@ -1,38 +1,66 @@
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from decimal import Decimal
-from django.shortcuts import render
+
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.paginator import Paginator
-from django.db.models import Sum
-from django.http import HttpResponseBadRequest
-from aplications.orders.models import Pedido, PedidoDetalle
+from django.db.models import DecimalField, ExpressionWrapper, F, Sum
+from django.shortcuts import render
+from django.utils import timezone
+
 from aplications.catalog.models import ProductoVariante
+from aplications.orders.models import Pedido, PedidoDetalle, PedidoEstado
+
 from .utils.pdf_report import generate_sales_pdf
+
+
+def _rango_fechas(request):
+    """
+    Devuelve (inicio, fin) como datetimes con zona horaria. `fin` es exclusivo.
+    Sin fechas válidas usa el mes actual.
+    """
+    hoy = timezone.localdate()
+    try:
+        inicio = datetime.strptime(request.GET.get("start", ""), "%Y-%m-%d").date()
+        fin = datetime.strptime(request.GET.get("end", ""), "%Y-%m-%d").date()
+    except ValueError:
+        inicio, fin = hoy.replace(day=1), hoy
+    tz = timezone.get_current_timezone()
+    return (
+        timezone.make_aware(datetime.combine(inicio, time.min), tz),
+        timezone.make_aware(datetime.combine(fin + timedelta(days=1), time.min), tz),
+    )
+
+
+def _pedidos_vendidos(start_date, end_date):
+    """Pedidos del período que efectivamente se pagaron (sin pendientes ni cancelados)."""
+    return Pedido.objects.filter(
+        fecha__gte=start_date,
+        fecha__lt=end_date,
+        estado__tipo__in=[PedidoEstado.TIPO_EN_CURSO, PedidoEstado.TIPO_FINALIZADO],
+    )
+
+
+def _ganancia(pedidos):
+    """Ganancia real: (precio de venta - precio de compra) x cantidad vendida."""
+    resultado = PedidoDetalle.objects.filter(pedido__in=pedidos).aggregate(
+        total=Sum(
+            ExpressionWrapper(
+                (F("precio_unitario") - F("variante__precio_compra")) * F("cantidad"),
+                output_field=DecimalField(max_digits=14, decimal_places=2),
+            )
+        )
+    )
+    return resultado["total"] or Decimal("0")
+
 
 @staff_member_required
 def report_dashboard(request):
-    start = request.GET.get('start')
-    end = request.GET.get('end')
-
-    # Si no hay fechas o están vacías, usar el mes actual
-    if not start or not end or start.strip() == "" or end.strip() == "":
-        today = datetime.today()
-        start_date = datetime(today.year, today.month, 1)
-        end_date = today + timedelta(days=1)
-    else:
-        try:
-            start_date = datetime.strptime(start, "%Y-%m-%d")
-            end_date = datetime.strptime(end, "%Y-%m-%d") + timedelta(days=1)
-        except ValueError:
-            # Si las fechas son inválidas, usar rango por defecto
-            today = datetime.today()
-            start_date = datetime(today.year, today.month, 1)
-            end_date = today + timedelta(days=1)
+    start_date, end_date = _rango_fechas(request)
 
     # 🔹 Consultar pedidos
-    pedidos = Pedido.objects.filter(fecha__range=[start_date, end_date])
+    pedidos = _pedidos_vendidos(start_date, end_date)
     ventas_total = pedidos.aggregate(total=Sum('total'))['total'] or Decimal('0')
-    ganancia_total = ventas_total * Decimal('0.15')
+    ganancia_total = _ganancia(pedidos)
     cantidad_pedidos = pedidos.count()
 
     # 🔹 Productos más vendidos
@@ -63,10 +91,10 @@ def report_dashboard(request):
     current = start_date
     while current < end_date:
         week_end = current + timedelta(days=6)
-        week_sales = pedidos.filter(fecha__range=[current, week_end]).aggregate(total=Sum('total'))['total'] or Decimal('0')
+        week_sales = pedidos.filter(fecha__gte=current, fecha__lt=min(week_end + timedelta(days=1), end_date)).aggregate(total=Sum('total'))['total'] or Decimal('0')
         weeks.append({
-            'start': current.date(),
-            'end': week_end.date(),
+            'start': timezone.localtime(current).date(),
+            'end': timezone.localtime(min(week_end, end_date - timedelta(days=1))).date(),
             'total': week_sales
         })
         current = week_end + timedelta(days=1)
@@ -78,8 +106,8 @@ def report_dashboard(request):
         'cantidad_pedidos': cantidad_pedidos,
         'top_products_page': top_products_page,
         'weeks': weeks,
-        'start': start_date.date(),
-        'end': (end_date - timedelta(days=1)).date(),  # corregimos visualmente el día final
+        'start': timezone.localtime(start_date).date(),
+        'end': timezone.localtime(end_date - timedelta(days=1)).date(),
     }
 
     return render(request, 'admin/reports_sales.html', context)
@@ -87,38 +115,13 @@ def report_dashboard(request):
 
 @staff_member_required
 def export_pdf(request):
-    from decimal import Decimal
-    from datetime import datetime, timedelta
-    from django.http import HttpResponseBadRequest
+    start_date, end_date = _rango_fechas(request)
+    pedidos = _pedidos_vendidos(start_date, end_date)
+    ventas_total = pedidos.aggregate(total=Sum("total"))["total"] or Decimal("0")
+    ganancia_total = _ganancia(pedidos)
 
-    start = request.GET.get('start')
-    end = request.GET.get('end')
-
-    # 🔹 Si no hay fechas o el formato es inválido, usar mes actual
-    try:
-        if not start or not end or start.strip() == "" or end.strip() == "":
-            today = datetime.today()
-            start_date = datetime(today.year, today.month, 1)
-            end_date = today + timedelta(days=1)
-        else:
-            # intentar leer fechas ISO (YYYY-MM-DD)
-            start_date = datetime.fromisoformat(start)
-            end_date = datetime.fromisoformat(end) + timedelta(days=1)
-    except Exception as e:
-        print(f"[REPORTES] ❌ Error en fechas: {e}")
-        today = datetime.today()
-        start_date = datetime(today.year, today.month, 1)
-        end_date = today + timedelta(days=1)
-
-    # 🔹 Calcular totales
-    pedidos = Pedido.objects.filter(fecha__range=[start_date, end_date])
-    ventas_total = pedidos.aggregate(total=Sum('total'))['total'] or Decimal('0')
-    ganancia_total = ventas_total * Decimal('0.15')
-    cantidad_pedidos = pedidos.count()
-
-    # 🔹 Exportar PDF
     return generate_sales_pdf(
         ventas_total=round(ventas_total, 2),
-        cantidad_pedidos=cantidad_pedidos,
+        cantidad_pedidos=pedidos.count(),
         ganancia_total=round(ganancia_total, 2),
     )

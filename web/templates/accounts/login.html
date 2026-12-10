@@ -29,6 +29,7 @@
 
           <!-- Agregado method POST, action y csrf_token para Django -->
           <form method="POST" action="{% url 'accounts:login' %}">
+            {% if request.GET.next %}<input type="hidden" name="next" value="{{ request.GET.next }}">{% endif %}
             {% csrf_token %}
             
             <div class="mb-3">

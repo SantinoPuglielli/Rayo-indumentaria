@@ -28,18 +28,32 @@
         <p class="cart-item-price">${{ i.price|floatformat:2 }}</p>
       </div>
 
-      <!-- Controles de cantidad -->
+      <!-- Controles de cantidad (POST para que no se puedan disparar con un link) -->
       <div class="cart-item-controls">
-        <a href="{% url 'cart:remove_one' i.id %}" class="cart-qty-btn" title="Disminuir">−</a>
+        <form method="post" action="{% url 'cart:remove_one' i.id %}" class="cart-inline-form">
+          {% csrf_token %}
+          <button type="submit" class="cart-qty-btn" title="Disminuir">−</button>
+        </form>
         <span class="cart-qty-display">{{ i.qty }}</span>
-        <a href="{% url 'cart:increase' i.id %}" class="cart-qty-btn" title="Aumentar">+</a>
+        <form method="post" action="{% url 'cart:increase' i.id %}" class="cart-inline-form">
+          {% csrf_token %}
+          <button type="submit" class="cart-qty-btn" title="Aumentar">+</button>
+        </form>
       </div>
 
       <!-- Botón eliminar -->
-      <a href="{% url 'cart:remove' i.id %}" class="cart-item-delete" title="Eliminar producto">
-        <i class="bi bi-trash"></i>
-      </a>
+      <form method="post" action="{% url 'cart:remove' i.id %}" class="cart-inline-form">
+        {% csrf_token %}
+        <button type="submit" class="cart-item-delete" title="Eliminar producto">
+          <i class="bi bi-trash"></i>
+        </button>
+      </form>
     </div>
+    {% if i.sin_stock %}
+    <div class="alert alert-warning py-2 small mb-0">
+      Sólo quedan {{ i.stock }} unidades de {{ i.name }}. Ajustá la cantidad para poder pagar.
+    </div>
+    {% endif %}
     {% endfor %}
   </div>
 
@@ -51,19 +65,32 @@
     </div>
 
     {% if user.is_authenticated %}
-    <a href="{% url 'payments:pago_transferencia' %}" class="cart-confirm-btn">
-      <i class="bi bi-bank"></i>
-      Confirmar pedido y ver datos de transferencia
-    </a>
+    <form method="post" action="{% url 'payments:crear_preferencia' %}">
+      {% csrf_token %}
+      <button type="submit" class="cart-confirm-btn cart-confirm-btn--mp">
+        <i class="bi bi-credit-card"></i>
+        Pagar con Mercado Pago
+      </button>
+    </form>
+    <form method="post" action="{% url 'payments:pago_transferencia' %}">
+      {% csrf_token %}
+      <button type="submit" class="cart-confirm-btn">
+        <i class="bi bi-bank"></i>
+        Pagar por transferencia bancaria
+      </button>
+    </form>
     {% else %}
-    <a href="{% url 'accounts:login' %}" class="btn btn-danger w-100">
+    <a href="{% url 'accounts:login' %}?next={% url 'cart:view' %}" class="btn btn-danger w-100 mb-2">
       Iniciá sesión para pagar
     </a>
     {% endif %}
 
-    <a href="{% url 'cart:clear' %}" class="cart-clear-btn">
-      <i class="bi bi-trash"></i> Vaciar carrito
-    </a>
+    <form method="post" action="{% url 'cart:clear' %}">
+      {% csrf_token %}
+      <button type="submit" class="cart-clear-btn">
+        <i class="bi bi-trash"></i> Vaciar carrito
+      </button>
+    </form>
   </div>
 
 </div>

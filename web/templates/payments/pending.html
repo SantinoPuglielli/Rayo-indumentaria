@@ -1,8 +1,14 @@
 {% extends 'core/base.html' %}
 {% block content %}
 <div class="container text-center mt-5 text-light">
-  <h2 class="text-warning">⏳ Pago pendiente</h2>
-  <p>Tu pago está siendo procesado. Te avisaremos cuando se confirme.</p>
-  <a href="/" class="btn btn-outline-light mt-3">Volver al inicio</a>
+  <h2 class="text-warning"><i class="bi bi-hourglass-split"></i> Pago pendiente</h2>
+  <p>Tu pago está siendo procesado. Cuando Mercado Pago lo confirme, tu pedido se actualizará automáticamente.</p>
+  {% if pedido %}<p class="text-secondary">Número de pedido: <strong>#{{ pedido.id }}</strong></p>{% endif %}
+  <div class="d-flex justify-content-center gap-2 mt-3">
+    {% if user.is_authenticated %}
+    <a href="{% url 'accounts:mis_pedidos' %}" class="btn btn-danger">Ver mis pedidos</a>
+    {% endif %}
+    <a href="/" class="btn btn-outline-light">Volver al inicio</a>
+  </div>
 </div>
 {% endblock %}

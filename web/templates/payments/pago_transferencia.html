@@ -50,7 +50,7 @@
                 </div>
 
                 <div class="alert alert-info border-secondary" style="background:rgba(0,0,0,0.6);color:#e9e9e9;">
-                    Una vez realizada la transferencia, enviá el comprobante por WhatsApp o email
+                    Una vez realizada la transferencia, enviá el comprobante{% if contacto %} a <strong>{{ contacto }}</strong>{% else %} por WhatsApp o email{% endif %}
                     indicando tu número de pedido <strong>#{{ pedido.id }}</strong>. <br>
                     Luego se confirmará el pago y se actualizará el estado de tu pedido.
                 </div>
@@ -59,7 +59,7 @@
                     <a href="{% url 'catalog:list' %}" class="btn btn-outline-light flex-fill">
                         <i class="bi bi-shop"></i> Seguir comprando
                     </a>
-                    <a href="{% url 'accounts:perfil' %}" class="btn btn-danger flex-fill">
+                    <a href="{% url 'accounts:mis_pedidos' %}" class="btn btn-danger flex-fill">
                         <i class="bi bi-person-circle"></i> Ver mis pedidos
                     </a>
                 </div>

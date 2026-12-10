@@ -1,6 +1,6 @@
 from io import BytesIO
 from decimal import Decimal
-from datetime import datetime
+from django.utils import timezone
 from django.http import HttpResponse
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
@@ -16,7 +16,7 @@ def generate_sales_pdf(ventas_total, cantidad_pedidos, ganancia_total):
 
     # Título
     p.setFont("Helvetica-Bold", 18)
-    p.drawCentredString(width / 2, height - 80, "📊 Reporte de Ventas")
+    p.drawCentredString(width / 2, height - 80, "Reporte de Ventas - Rayo Indumentaria")
 
     # Datos principales
     p.setFont("Helvetica", 12)
@@ -25,7 +25,7 @@ def generate_sales_pdf(ventas_total, cantidad_pedidos, ganancia_total):
     p.drawString(100, height - 170, f"Ganancia estimada: ${ganancia_total:,.2f}")
 
     # Fecha de generación
-    fecha = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+    fecha = timezone.localtime().strftime("%d/%m/%Y %H:%M:%S")
     p.setFont("Helvetica-Oblique", 10)
     p.drawRightString(width - 60, 50, f"Generado el {fecha}")
 

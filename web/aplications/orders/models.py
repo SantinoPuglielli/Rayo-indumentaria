@@ -1,7 +1,21 @@
-from django.db import models
 from django.conf import settings
+from django.db import models
+
 
 class PedidoEstado(models.Model):
+    # Nombres de los estados que usa el sistema (se crean en una migración).
+    PENDIENTE_PAGO = "Pendiente de pago"
+    PAGADO = "Pagado"
+    ENVIADO = "Enviado"
+    ENTREGADO = "Entregado"
+    CANCELADO = "Cancelado"
+
+    # Tipos: agrupan estados para los reportes.
+    TIPO_INICIAL = "inicial"
+    TIPO_EN_CURSO = "en_curso"
+    TIPO_FINALIZADO = "finalizado"
+    TIPO_CANCELADO = "cancelado"
+
     nombre = models.CharField(max_length=50)
     tipo = models.CharField(max_length=50)
 
@@ -12,20 +26,45 @@ class PedidoEstado(models.Model):
         ordering = ["tipo", "nombre"]
 
     def __str__(self):
-        return f"{self.tipo} - {self.nombre}"
+        return self.nombre
+
+    @classmethod
+    def obtener(cls, nombre):
+        """Devuelve el estado con ese nombre (creándolo si no existe)."""
+        tipos = {
+            cls.PENDIENTE_PAGO: cls.TIPO_INICIAL,
+            cls.PAGADO: cls.TIPO_EN_CURSO,
+            cls.ENVIADO: cls.TIPO_EN_CURSO,
+            cls.ENTREGADO: cls.TIPO_FINALIZADO,
+            cls.CANCELADO: cls.TIPO_CANCELADO,
+        }
+        estado = cls.objects.filter(nombre=nombre).first()
+        if estado is None:
+            estado = cls.objects.create(nombre=nombre, tipo=tipos.get(nombre, cls.TIPO_EN_CURSO))
+        return estado
 
 
 class Pedido(models.Model):
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
-        related_name="pedidos"
+        related_name="pedidos",
     )
     fecha = models.DateTimeField(auto_now_add=True)
     estado = models.ForeignKey("PedidoEstado", on_delete=models.PROTECT, related_name="pedidos")
     total = models.DecimalField(max_digits=12, decimal_places=2)
     direccion = models.CharField(max_length=255)
     numero_factura = models.CharField(max_length=50, unique=True, null=True, blank=True)
+    metodo_pago = models.ForeignKey(
+        "payments.MetodoPago",
+        on_delete=models.PROTECT,
+        related_name="pedidos",
+        null=True,
+        blank=True,
+        verbose_name="Método de pago elegido",
+    )
+    # Evita descontar (o devolver) el stock dos veces.
+    stock_descontado = models.BooleanField(default=False, editable=False)
 
     class Meta:
         verbose_name = "Pedido"
@@ -34,33 +73,38 @@ class Pedido(models.Model):
             models.Index(fields=["usuario", "fecha"], name="idx_pedido_usuario_fecha"),
         ]
         constraints = [
-            models.CheckConstraint(check=models.Q(total__gte=0), name="ck_pedido_total_gte_0"),
+            models.CheckConstraint(condition=models.Q(total__gte=0), name="ck_pedido_total_gte_0"),
         ]
         ordering = ["-fecha"]
 
     def __str__(self):
         return f"Pedido #{self.pk} - {self.usuario}"
-    
+
+    @property
+    def esta_pagado(self):
+        return self.estado.tipo in (PedidoEstado.TIPO_EN_CURSO, PedidoEstado.TIPO_FINALIZADO)
+
     def calcular_total(self):
         total = sum(detalle.subtotal for detalle in self.detalles.all())
         self.total = total
-        self.save()
+        self.save(update_fields=["total"])
         return total
 
 
 class PedidoDetalle(models.Model):
     pedido = models.ForeignKey("Pedido", on_delete=models.CASCADE, related_name="detalles")
-    variante = models.ForeignKey("catalog.ProductoVariante", on_delete=models.PROTECT, related_name="pedido_detalles")
+    variante = models.ForeignKey(
+        "catalog.ProductoVariante", on_delete=models.PROTECT, related_name="pedido_detalles"
+    )
     cantidad = models.PositiveIntegerField()
     precio_unitario = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
 
-       
     @property
     def subtotal(self):
         if self.precio_unitario is not None:
             return self.cantidad * self.precio_unitario
         return 0
-    
+
     class Meta:
         verbose_name = "Detalle de pedido"
         verbose_name_plural = "Detalles de pedido"
@@ -68,18 +112,12 @@ class PedidoDetalle(models.Model):
             models.Index(fields=["pedido"], name="idx_pdet_pedido"),
         ]
         constraints = [
-            models.CheckConstraint(check=models.Q(cantidad__gt=0), name="ck_pdet_cantidad_gt_0"),
+            models.CheckConstraint(condition=models.Q(cantidad__gt=0), name="ck_pdet_cantidad_gt_0"),
             models.CheckConstraint(
-                check=(models.Q(precio_unitario__isnull=True) | models.Q(precio_unitario__gte=0)),
+                condition=(models.Q(precio_unitario__isnull=True) | models.Q(precio_unitario__gte=0)),
                 name="ck_pdet_pu_null_or_gte_0",
             ),
         ]
 
     def __str__(self):
         return f"{self.pedido} - {self.variante} x {self.cantidad}"
-
-
-class PedidoTemporal(models.Model):
-    usuario = models.ForeignKey('accounts.PerfilUsuario', on_delete=models.CASCADE)
-    data = models.TextField()
-    creado_en = models.DateTimeField(auto_now_add=True)

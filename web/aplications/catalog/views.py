@@ -1,22 +1,13 @@
 from decimal import Decimal, InvalidOperation
 
-from django.shortcuts import render
-from django.db.models import Q, Prefetch
-from django.core.paginator import Paginator
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect
 from django.contrib import messages
-from .models import Favorito
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db.models import F, Prefetch, Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 
-
-
-# Modelos en español
-from .models import (
-    Producto,
-    Categoria,
-    ProductoVariante,
-    ProductoImagen,  # Importado el nuevo modelo
-)
+from .models import Categoria, Favorito, Producto, ProductoVariante
 
 
 def _to_decimal(value, default=None):
@@ -107,15 +98,14 @@ def product_list(request):
 
     return render(request, "catalog/product_list.html", ctx)
 
-from django.shortcuts import get_object_or_404
-
 def product_detail(request, pk):
     producto = get_object_or_404(
         Producto.objects.select_related("categoria").prefetch_related("variantes", "imagenes"),
         pk=pk
     )
 
-    variantes = ProductoVariante.objects.filter(producto=producto)
+    Producto.objects.filter(pk=producto.pk).update(clics=F("clics") + 1)
+    variantes = producto.variantes.all()
     relacionados = (
         Producto.objects.filter(categoria=producto.categoria)
         .exclude(pk=producto.pk)
@@ -157,11 +147,16 @@ def toggle_favorito(request, pk):
 
     if not creado:
         favorito.delete()
+        Producto.objects.filter(pk=pk, favoritos__gt=0).update(favoritos=F("favoritos") - 1)
         messages.info(request, f"❌ {producto.nombre} fue eliminado de tus favoritos.")
     else:
+        Producto.objects.filter(pk=pk).update(favoritos=F("favoritos") + 1)
         messages.success(request, f"❤️ {producto.nombre} fue agregado a tus favoritos.")
 
-    return redirect(request.META.get('HTTP_REFERER', '/'))
+    volver = request.META.get("HTTP_REFERER", "/")
+    if not url_has_allowed_host_and_scheme(volver, allowed_hosts={request.get_host()}):
+        volver = "/"
+    return redirect(volver)
 
 
 @login_required

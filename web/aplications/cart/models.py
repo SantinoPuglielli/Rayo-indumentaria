@@ -42,7 +42,7 @@ class CarritoItem(models.Model):
             models.Index(fields=["carrito"], name="idx_citem_carrito"),
         ]
         constraints = [
-            models.CheckConstraint(check=models.Q(cantidad__gt=0), name="ck_citem_cantidad_gt_0"),
+            models.CheckConstraint(condition=models.Q(cantidad__gt=0), name="ck_citem_cantidad_gt_0"),
         ]
 
     def __str__(self):

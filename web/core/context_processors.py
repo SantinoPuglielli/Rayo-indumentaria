@@ -1,29 +1,34 @@
-from django.db.utils import ProgrammingError, OperationalError
+import logging
 
-# Carrusel (no rompe si faltan migraciones)
+from django.db import DatabaseError
+
+logger = logging.getLogger(__name__)
+
+
 def carousel_slides(request):
+    """Slides activos del carrusel de la home (no rompe el sitio si falla la base)."""
+    from .models import CarouselSlide
+
     try:
-        from .models import CarouselSlide
-        slides = CarouselSlide.objects.filter(is_active=True).order_by('order')[:10]
-    except (ProgrammingError, OperationalError, Exception):
+        slides = list(CarouselSlide.objects.filter(is_active=True).order_by("order")[:10])
+    except DatabaseError:
+        logger.exception("No se pudo leer el carrusel")
         slides = []
-    return {'carousel_slides': slides}
+    return {"carousel_slides": slides}
 
 
-# Categorías + contador carrito (para navbar)
 def layout_meta(request):
+    """Categorías para la barra de navegación y cantidad de productos en el carrito."""
+    from aplications.catalog.models import Categoria
+
     try:
-        from catalog.models import Category
-        cats = Category.objects.all()
-    except Exception:
+        cats = list(Categoria.objects.filter(categoria_padre__isnull=True))
+    except DatabaseError:
+        logger.exception("No se pudieron leer las categorías")
         cats = []
 
-    cart = request.session.get('cart', {})
-
-    # Si el carrito no es un diccionario válido, reiniciarlo
+    cart = request.session.get("cart", {})
     if not isinstance(cart, dict):
         cart = {}
-
-    cart_count = sum(int(item.get('qty', 1)) for item in cart.values())
-
+    cart_count = sum(int(item.get("qty", 1)) for item in cart.values())
     return {"nav_categories": cats, "cart_count": cart_count}

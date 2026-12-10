@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Carrito, CarritoItem, CarritoEstado
+from .models import CarritoEstado
 
 # ✅ Ocultamos del admin los modelos técnicos relacionados al carrito
 for model in (CarritoEstado,):

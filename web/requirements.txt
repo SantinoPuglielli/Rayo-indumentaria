@@ -1,20 +1,12 @@
-asgiref==3.10.0
-certifi==2025.10.5
-charset-normalizer==3.4.4
-Django==5.1.13
-django-jazzmin==3.0.1
-python-dotenv==1.1.1
-idna==3.11
-jazzmin==3.0.1
-mercadopago==2.3.0
-mssql-django==1.6
-Pillow==11.3.0
-pyngrok==7.4.0
-pyodbc==5.2.0
-pytz==2025.2
-PyYAML==6.0.3
-reportlab==4.4.4
-requests==2.32.5
-sqlparse==0.5.3
-tzdata==2025.2
-urllib3==2.5.0
+# Dependencias de Rayo Indumentaria (Python 3.13)
+Django>=5.2.20,<5.3          # 5.2 es LTS: soporte de seguridad hasta abril de 2028
+django-jazzmin>=4.1.1,<5
+django-environ>=0.14,<1
+psycopg[binary]>=3.3,<4      # driver de PostgreSQL
+gunicorn>=23
+whitenoise>=6.9,<7
+mercadopago>=3.7,<4
+Pillow>=11
+reportlab>=4.4
+cloudinary>=1.44
+django-cloudinary-storage>=0.3,<1
