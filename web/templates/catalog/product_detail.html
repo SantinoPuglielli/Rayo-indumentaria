@@ -13,12 +13,12 @@
         {% if producto.imagen %}
         <div class="carousel-item active">
           <img src="{{ producto.imagen.url }}" alt="{{ producto.nombre }}" class="d-block w-100"
-            style="height: 500px; object-fit: cover; border: 3px solid #b51f24;">
+            style="height: 500px; object-fit: cover;">
         </div>
         {% else %}
         <div class="carousel-item active">
           <img src="{% static 'img/placeholder.png' %}" alt="Sin imagen" class="d-block w-100"
-            style="height: 500px; object-fit: cover; border: 3px solid #b51f24;">
+            style="height: 500px; object-fit: cover;">
         </div>
         {% endif %}
       </div>
@@ -333,7 +333,7 @@
       slide.className = `carousel-item ${index === 0 ? 'active' : ''}`;
       slide.innerHTML = `
         <img src="${img.url}" alt="Imagen ${index + 1}" class="d-block w-100"
-          style="height: 500px; object-fit: cover; border: 3px solid #b51f24;">
+          style="height: 500px; object-fit: cover;">
       `;
       carouselInner.appendChild(slide);
 
