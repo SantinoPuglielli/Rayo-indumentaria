@@ -20,7 +20,7 @@ from aplications.catalog.models import Categoria, Producto, ProductoVariante
 from aplications.orders.models import Pedido, PedidoEstado
 from aplications.payments.models import MetodoPago, Pago
 
-MP_SETTINGS = dict(MERCADOPAGO_ACCESS_TOKEN="TEST-token", MERCADOPAGO_WEBHOOK_SECRET="", SITE_URL="https://tienda.test")
+MP_SETTINGS = dict(DESCUENTO_TRANSFERENCIA=0, MERCADOPAGO_ACCESS_TOKEN="TEST-token", MERCADOPAGO_WEBHOOK_SECRET="", SITE_URL="https://tienda.test")
 
 
 def _sdk_falso(pago=None, preferencia=None):
