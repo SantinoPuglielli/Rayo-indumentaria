@@ -78,7 +78,7 @@ def product_list(request):
     )
     sizes = ordenar_talles(
         ProductoVariante.objects.filter(producto__visible=True)
-        .values_list("talle", flat=True).distinct()
+        .order_by("talle").values_list("talle", flat=True).distinct()
     )
 
     # Chips de "filtros activos" con el link para sacar cada uno

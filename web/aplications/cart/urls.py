@@ -12,4 +12,5 @@ urlpatterns = [
     path('decrease/<int:variante_id>/', views.decrease_qty, name='decrease'),
     path('remove_one/<int:variante_id>/', views.remove_one, name='remove_one'),
     path('count/', views.cart_count, name='count'),
+    path('desplegable/', views.cart_drawer, name='drawer'),
 ]

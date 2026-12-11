@@ -12,7 +12,7 @@
       <div class="info-bar"><i class="bi bi-truck"></i><div><b style="color:#fff">Enviamos a todo el país.</b> Después de la compra te contactamos para coordinar el envío.</div></div>
       {% for item in cart %}
       <div class="line">
-        <a class="th" href="{% url 'catalog:detail' item.producto.pk %}">{% if item.producto.imagen %}<img src="{{ item.producto.imagen.url }}" alt="">{% else %}<img src="{% static 'img/placeholder.png' %}" alt="" style="object-fit:contain;padding:14px">{% endif %}</a>
+        <a class="th" href="{% url 'catalog:detail' item.producto.pk %}">{% if item.image %}<img src="{{ item.image }}" alt="{{ item.producto.nombre }} {{ item.variante.color }}">{% else %}<img src="{% static 'img/placeholder.png' %}" alt="" style="object-fit:contain;padding:14px">{% endif %}</a>
         <div>
           <a class="nm" href="{% url 'catalog:detail' item.producto.pk %}">{{ item.producto.nombre }}</a>
           <div class="vr">{{ item.variante.color }} · Talle {{ item.variante.talle }}</div>
@@ -61,14 +61,14 @@
 {% endblock %}
 {% block extra_js %}
 <script>
-  const form = document.querySelector('[data-checkout]');
+  const form = document.querySelector('main [data-checkout]');
   if (form) {
-    const row = document.querySelector('[data-descuento-row]');
+    const row = document.querySelector('main [data-descuento-row]');
     const sync = () => {
       const r = form.querySelector('input[name=metodo]:checked');
       if (!r) return;
       form.action = r.dataset.action;
-      document.querySelector('[data-total]').textContent = r.dataset.total;
+      document.querySelector('main [data-total]').textContent = r.dataset.total;
       if (row) row.hidden = r.value !== 'tr';
     };
     form.querySelectorAll('input[name=metodo]').forEach(r => r.addEventListener('change', sync));

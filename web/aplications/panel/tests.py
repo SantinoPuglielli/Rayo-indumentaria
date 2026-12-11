@@ -3,6 +3,7 @@ Tests del panel de la tienda (/panel/): acceso, alta de productos con
 talles y colores, acciones sobre pedidos y descuento por transferencia.
 """
 
+import tempfile
 from decimal import Decimal
 
 from django.contrib.auth.models import User
@@ -67,13 +68,11 @@ class PanelTests(TestCase):
         datos = {
             "nombre": "Buzo frisa", "descripcion": "Abrigado", "categoria": self.categoria.pk,
             "talles": ["S", "M"], "colores": ["Negro"], "color_nuevo": "Lila", "color_nuevo_hex": "#c8a2c8",
-            "visible": "on", "es_nuevo": "on",
+            "visible": "on", "es_nuevo": "on", "precio_compra": "10.000", "precio_venta": "21.500",
         }
         for color in ["Negro", "Lila"]:
             for talle in ["S", "M"]:
                 datos[f"stock[{color}|{talle}]"] = "4"
-                datos[f"compra[{color}|{talle}]"] = "10.000"
-                datos[f"venta[{color}|{talle}]"] = "21.500"
         resp = self.client.post(reverse("panel:producto_nuevo"), datos)
         self.assertRedirects(resp, reverse("panel:productos"))
 
@@ -93,7 +92,7 @@ class PanelTests(TestCase):
             "nombre": "Sin precio", "categoria": self.categoria.pk, "talles": ["M"], "colores": ["Negro"],
         })
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Falta el precio de venta")
+        self.assertContains(resp, "Poné el precio de venta")
         self.assertFalse(Producto.objects.filter(nombre="Sin precio").exists())
 
     def test_ocultar_producto(self):
@@ -150,3 +149,43 @@ class PedidosTests(TestCase):
         resp = self.client.post(reverse("panel:pedido_accion", args=[pedido.pk]),
                                 {"accion": "seguimiento", "volver": "//malicioso.com"})
         self.assertRedirects(resp, reverse("panel:pedido", args=[pedido.pk]))
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="rayo-test-"))
+class CorreccionesTests(TestCase):
+    def setUp(self):
+        self.cat = Categoria.objects.create(nombre="Accesorios")
+        self.producto = Producto.objects.create(nombre="Gorro", descripcion="-", categoria=self.cat)
+        for color in ["Amarillo", "Negro"]:
+            ProductoVariante.objects.create(producto=self.producto, talle="Único", color=color, stock=5,
+                                            precio_compra=Decimal("4000"), precio_venta=Decimal("9000"))
+
+    def test_filtro_de_talles_sin_repetidos(self):
+        resp = self.client.get(reverse("catalog:list"))
+        self.assertEqual(resp.context["sizes"], ["Único"])
+
+    def test_carrito_desplegable_muestra_la_foto_del_color(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        from aplications.catalog.models import ProductoImagen
+        gif = b"GIF89a\x01\x00\x01\x00\x00\x00\x00;"
+        ProductoImagen.objects.create(producto=self.producto, color="Negro", imagen=SimpleUploadedFile("negro.gif", gif))
+        amarilla = ProductoImagen.objects.create(producto=self.producto, color="Amarillo",
+                                                 imagen=SimpleUploadedFile("amarillo.gif", gif))
+        variante = self.producto.variantes.get(color="Amarillo")
+        self.client.post(reverse("cart:add", args=[variante.pk]), HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        resp = self.client.get(reverse("cart:drawer"))
+        self.assertContains(resp, amarilla.imagen.url)
+        self.assertContains(resp, "Amarillo · Talle Único")
+
+    def test_acciones_del_carrito_por_ajax_devuelven_json(self):
+        variante = self.producto.variantes.first()
+        self.client.post(reverse("cart:add", args=[variante.pk]))
+        resp = self.client.post(reverse("cart:increase", args=[variante.pk]), HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        self.assertEqual(resp.json()["total_items"], 2)
+
+    def test_pdf_de_ventas(self):
+        self.client.force_login(_usuario("dueño", staff=True))
+        resp = self.client.get(reverse("reports:export_pdf"))
+        self.assertEqual(resp["Content-Type"], "application/pdf")
+        self.assertTrue(resp.content.startswith(b"%PDF"))

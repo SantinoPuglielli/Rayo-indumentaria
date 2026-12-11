@@ -54,14 +54,21 @@
       {% if not imagenes %}<input type="hidden" name="principal" value="primera">{% endif %}
     </div>
 
-    <div class="box-w" id="stock"><h3><span class="l"><span class="step">5</span>Stock y precios</span><small data-n-variantes>0 variantes</small></h3><div class="sub">Hay una fila por cada combinación de color y talle. Usá la primera fila para completar todas de una vez.</div>
-      <table class="tbl vtbl">
-        <thead><tr><th>Talle</th><th>Stock</th><th class="hide-sm">Precio de compra</th><th>Precio de venta</th><th class="hide-sm" style="text-align:right">Margen</th></tr></thead>
-        <tbody>
-          <tr class="all"><td style="font-size:12px;font-weight:700">Todas</td><td><input class="input" type="number" min="0" placeholder="—" style="width:90px" data-all="stock"></td><td class="hide-sm"><div class="input-pre"><span>$</span><input class="input" type="number" min="0" step="1" placeholder="0" data-all="compra"></div></td><td><div class="input-pre"><span>$</span><input class="input" type="number" min="0" step="1" placeholder="0" data-all="venta"></div></td><td class="hide-sm" style="text-align:right"><button class="btn btn-red btn-sm" type="button" style="height:36px;font-size:13px" data-aplicar>Aplicar</button></td></tr>
-        </tbody>
-        <tbody data-variantes></tbody>
-      </table>
+    <div class="box-w" id="precio"><h3><span class="l"><span class="step">5</span>Precio</span></h3><div class="sub">Es el mismo para todos los colores y talles del producto.</div>
+      <div class="precio-grid">
+        <div class="field"><label for="f_venta">Precio de venta</label><div class="input-pre"><span>$</span><input class="input" id="f_venta" type="text" inputmode="decimal" name="precio_venta" value="{{ precios.venta }}" required placeholder="Ej: 32000" data-precio-venta></div></div>
+        <div class="field"><label for="f_compra">Precio de compra <small class="muted">(costo, no lo ve el cliente)</small></label><div class="input-pre"><span>$</span><input class="input" id="f_compra" type="text" inputmode="decimal" name="precio_compra" value="{{ precios.compra }}" placeholder="Ej: 18000" data-precio-compra></div></div>
+      </div>
+      <div class="precio-info">
+        <div><span>Margen</span><b data-margen>—</b></div>
+        <div><span>Ganancia por unidad</span><b data-ganancia>—</b></div>
+        {% if descuento_transferencia %}<div><span>Pagando por transferencia ({{ descuento_transferencia }}% off)</span><b data-precio-tr data-desc="{{ descuento_transferencia }}">—</b></div>{% endif %}
+      </div>
+    </div>
+
+    <div class="box-w" id="stock"><h3><span class="l"><span class="step">6</span>Stock</span><small data-n-variantes>0 variantes</small></h3><div class="sub">Cuántas unidades tenés de cada color y talle. Si no hay de alguno, dejalo en 0.</div>
+      <div class="all-stock"><span>Poner la misma cantidad a todos</span><input class="input" type="number" min="0" placeholder="Ej: 10" data-all-stock><button class="btn btn-dark btn-sm" type="button" data-aplicar>Aplicar</button></div>
+      <div class="stock-grid" data-variantes></div>
       <p class="muted" data-sin-variantes style="font-size:14px;padding:14px 4px 4px">Elegí al menos un talle y un color para cargar el stock.</p>
     </div>
   </div>
@@ -113,47 +120,39 @@
   // Guarda lo que se escribió en la tabla para no perderlo al rearmarla
   function leerTabla() {
     $$('[data-variantes] input[name]').forEach(i => {
-      const m = i.name.match(/^(stock|compra|venta)\[(.*)\]$/);
+      const m = i.name.match(/^(stock)\[(.*)\]$/);
       if (m) { datos[m[2]] = datos[m[2]] || {}; datos[m[2]][m[1]] = i.value; }
     });
   }
-  function celda(campo, clave, valor, extra) {
-    const input = document.createElement('input');
-    input.className = 'input'; input.type = 'number'; input.min = '0'; input.step = '1';
-    input.name = `${campo}[${clave}]`; input.value = valor ?? '';
-    if (campo === 'venta') input.required = true;
-    if (extra) input.style.cssText = extra;
-    return input;
-  }
   function armarTabla() {
     leerTabla();
-    const tb = $('[data-variantes]');
-    tb.innerHTML = '';
+    const cont = $('[data-variantes]');
+    cont.innerHTML = '';
     const ts = talles(), cs = colores();
     cs.forEach(c => {
-      const g = document.createElement('tr'); g.className = 'cg';
-      g.innerHTML = `<td colspan="5"><span class="sw" style="background:${c.h}"></span></td>`;
-      g.querySelector('td').append(`${c.n} · ${ts.length} talle${ts.length === 1 ? '' : 's'}`);
-      tb.append(g);
+      const fila = document.createElement('div'); fila.className = 'sg-row';
+      const nombre = document.createElement('div'); nombre.className = 'sg-color';
+      const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = c.h;
+      const txt = document.createElement('span'); txt.textContent = c.n;
+      const tot = document.createElement('small'); tot.dataset.totColor = '';
+      nombre.append(sw, txt, tot);
+      const celdas = document.createElement('div'); celdas.className = 'sg-cells';
       ts.forEach(t => {
         const clave = `${c.n}|${t}`, d = datos[clave] || {};
-        const tr = document.createElement('tr');
-        const td = (...nodes) => { const x = document.createElement('td'); x.append(...nodes); return x; };
-        const sz = document.createElement('span'); sz.className = 'sz'; sz.textContent = t;
-        const pre = inp => { const w = document.createElement('div'); w.className = 'input-pre'; const s = document.createElement('span'); s.textContent = '$'; w.append(s, inp); return w; };
-        const stock = celda('stock', clave, d.stock ?? '', 'width:90px');
-        const compra = celda('compra', clave, d.compra ?? '');
-        const venta = celda('venta', clave, d.venta ?? '');
-        const margen = document.createElement('span'); margen.className = 'margin';
-        const tdC = td(pre(compra)); tdC.className = 'hide-sm';
-        const tdM = td(margen); tdM.className = 'hide-sm'; tdM.style.textAlign = 'right';
-        tr.append(td(sz), td(stock), tdC, td(pre(venta)), tdM);
-        tb.append(tr);
+        const cel = document.createElement('label'); cel.className = 'sg-cell';
+        const b = document.createElement('b'); b.textContent = t;
+        const input = document.createElement('input');
+        input.type = 'number'; input.min = '0'; input.step = '1'; input.placeholder = '0';
+        input.name = `stock[${clave}]`; input.value = d.stock ?? '';
+        input.setAttribute('aria-label', `Stock ${c.n} talle ${t}`);
+        cel.append(b, input); celdas.append(cel);
       });
+      fila.append(nombre, celdas); cont.append(fila);
     });
     $('[data-sin-variantes]').hidden = ts.length && cs.length;
     resumen();
   }
+  const num = v => +String(v || '').replace(/\./g, '').replace(',', '.') || 0;
   function resumen() {
     const ts = talles(), cs = colores();
     $('[data-sel-talles]').textContent = ts.join(', ') || '—';
@@ -163,16 +162,20 @@
     const n = ts.length * cs.length;
     $('[data-r-variantes]').textContent = n;
     $('[data-n-variantes]').textContent = `${n} variante${n === 1 ? '' : 's'}`;
-    let stock = 0, precios = [];
-    $$('[data-variantes] tr').forEach(tr => {
-      const s = tr.querySelector('input[name^=stock]'), c = tr.querySelector('input[name^=compra]'), v = tr.querySelector('input[name^=venta]'), m = tr.querySelector('.margin');
-      if (!s) return;
-      stock += +s.value || 0;
-      if (+v.value) precios.push(+v.value);
-      if (m) { const pc = +c.value, pv = +v.value; m.textContent = pv && pc ? Math.round((pv - pc) / pv * 100) + '%' : '—'; }
+    let stock = 0;
+    $$('[data-variantes] .sg-row').forEach(fila => {
+      let n = 0;
+      fila.querySelectorAll('input').forEach(i => { n += +i.value || 0; });
+      fila.querySelector('[data-tot-color]').textContent = `${n} u.`;
+      stock += n;
     });
     $('[data-r-stock]').textContent = `${stock} unidad${stock === 1 ? '' : 'es'}`;
-    $('[data-prev-precio]').textContent = precios.length ? ars(Math.min(...precios)) : '$0';
+    const pv = num($('[data-precio-venta]').value), pc = num($('[data-precio-compra]').value);
+    $('[data-prev-precio]').textContent = pv ? ars(pv) : '$0';
+    $('[data-margen]').textContent = pv && pc ? Math.round((pv - pc) / pv * 100) + '%' : '—';
+    $('[data-ganancia]').textContent = pv && pc ? ars(pv - pc) : '—';
+    const ptr = $('[data-precio-tr]');
+    if (ptr) ptr.textContent = pv ? ars(Math.round(pv * (100 - +ptr.dataset.desc) / 100)) : '—';
     $('[data-prev-dots]').innerHTML = cs.map((c, i) => `<span class="dot${i ? '' : ' sel'}" style="background:${c.h}"></span>`).join('');
     // Selects de color de las fotos
     $$('[data-color-foto], [data-color-fotos]').forEach(sel => {
@@ -191,14 +194,12 @@
     if (e.target.matches('[data-nuevo]')) $('[data-prev-nuevo]').hidden = !e.target.checked;
   });
   form.addEventListener('input', e => {
-    if (e.target.matches('[data-variantes] input')) resumen();
+    if (e.target.matches('[data-variantes] input, [data-precio-venta], [data-precio-compra]')) resumen();
     if (e.target.matches('[data-prev-name]')) $('[data-prev-nombre]').textContent = e.target.value || 'Nombre del producto';
   });
   $('[data-aplicar]').addEventListener('click', () => {
-    ['stock', 'compra', 'venta'].forEach(campo => {
-      const v = $(`[data-all=${campo}]`).value;
-      if (v !== '') $$(`[data-variantes] input[name^=${campo}]`).forEach(i => { i.value = v; });
-    });
+    const v = $('[data-all-stock]').value;
+    if (v !== '') $$('[data-variantes] input[name^=stock]').forEach(i => { i.value = v; });
     resumen();
   });
   // Vista previa de fotos nuevas

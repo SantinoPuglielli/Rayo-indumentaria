@@ -2,16 +2,17 @@ from datetime import datetime, time, timedelta
 from decimal import Decimal
 
 from django.core.paginator import Paginator
-from django.db.models import DecimalField, ExpressionWrapper, F, Sum
+from django.db.models import Count, DecimalField, ExpressionWrapper, F, Sum
 from django.shortcuts import render
 from django.utils import timezone
 
-from aplications.catalog.models import ProductoVariante
+from aplications.catalog.models import Producto, ProductoVariante
 from aplications.orders.models import Pedido, PedidoDetalle, PedidoEstado
-
-from aplications.panel.views import _contadores, staff_requerido
+from aplications.panel.views import STOCK_BAJO, _contadores, staff_requerido
 
 from .utils.pdf_report import generate_sales_pdf
+
+_DINERO = DecimalField(max_digits=14, decimal_places=2)
 
 
 def _rango_fechas(request):
@@ -25,6 +26,8 @@ def _rango_fechas(request):
         fin = datetime.strptime(request.GET.get("end", ""), "%Y-%m-%d").date()
     except ValueError:
         inicio, fin = hoy.replace(day=1), hoy
+    if fin < inicio:
+        inicio, fin = fin, inicio
     tz = timezone.get_current_timezone()
     return (
         timezone.make_aware(datetime.combine(inicio, time.min), tz),
@@ -41,90 +44,107 @@ def _pedidos_vendidos(start_date, end_date):
     )
 
 
-def _ganancia(pedidos):
-    """Ganancia real: (precio de venta - precio de compra) x cantidad vendida."""
-    resultado = PedidoDetalle.objects.filter(pedido__in=pedidos).aggregate(
-        total=Sum(
-            ExpressionWrapper(
-                (F("precio_unitario") - F("variante__precio_compra")) * F("cantidad"),
-                output_field=DecimalField(max_digits=14, decimal_places=2),
-            )
-        )
+def _ganancia_expr():
+    """(precio de venta - precio de compra) x cantidad, por renglón del pedido."""
+    return ExpressionWrapper(
+        (F("precio_unitario") - F("variante__precio_compra")) * F("cantidad"), output_field=_DINERO
     )
-    return resultado["total"] or Decimal("0")
+
+
+def _datos_reporte(start_date, end_date):
+    """Todos los números del reporte; los usa la pantalla y el PDF."""
+    pedidos = _pedidos_vendidos(start_date, end_date)
+    detalles = PedidoDetalle.objects.filter(pedido__in=pedidos)
+
+    def ingreso():
+        return ExpressionWrapper(F("precio_unitario") * F("cantidad"), output_field=_DINERO)
+
+    resumen = pedidos.aggregate(ventas=Sum("total"), descuentos=Sum("descuento"), n=Count("id"))
+    ventas_total = resumen["ventas"] or Decimal("0")
+    cantidad_pedidos = resumen["n"]
+    totales = detalles.aggregate(ganancia=Sum(_ganancia_expr()), unidades=Sum("cantidad"), bruto=Sum(ingreso()))
+    # Lo descontado por transferencia también resta de la ganancia
+    ganancia_total = (totales["ganancia"] or Decimal("0")) - (resumen["descuentos"] or Decimal("0"))
+
+    top = list(
+        detalles.values("variante__producto", "variante__producto__nombre", "variante__producto__categoria__nombre")
+        .annotate(uds=Sum("cantidad"), ingresos=Sum(ingreso()), ganancia=Sum(_ganancia_expr()))
+        .order_by("-uds", "-ingresos")
+    )
+    productos = Producto.objects.in_bulk([t["variante__producto"] for t in top])
+    top_productos = [{
+        "producto": productos.get(t["variante__producto"]),
+        "nombre": t["variante__producto__nombre"],
+        "categoria": t["variante__producto__categoria__nombre"] or "—",
+        "cantidad": t["uds"] or 0,
+        "ingresos": t["ingresos"] or Decimal("0"),
+        "ganancia": t["ganancia"] or Decimal("0"),
+    } for t in top]
+
+    por_categoria = list(
+        detalles.values(categoria=F("variante__producto__categoria__nombre"))
+        .annotate(unidades=Sum("cantidad"), ingresos=Sum(ingreso()))
+        .order_by("-ingresos")
+    )
+    por_metodo = list(
+        pedidos.values(metodo=F("metodo_pago__nombre"))
+        .annotate(n=Count("id"), total=Sum("total"))
+        .order_by("-total")
+    )
+
+    # Ventas por día (para el gráfico) y por semana
+    por_dia = {}
+    for fecha, total in pedidos.values_list("fecha", "total"):
+        dia = timezone.localtime(fecha).date()
+        por_dia[dia] = por_dia.get(dia, Decimal("0")) + total
+    dias = []
+    d = timezone.localtime(start_date).date()
+    ultimo = timezone.localtime(end_date - timedelta(days=1)).date()
+    while d <= ultimo:
+        dias.append({"fecha": d, "total": por_dia.get(d, Decimal("0"))})
+        d += timedelta(days=1)
+    weeks = []
+    for i in range(0, len(dias), 7):
+        bloque = dias[i:i + 7]
+        weeks.append({"start": bloque[0]["fecha"], "end": bloque[-1]["fecha"], "total": sum(x["total"] for x in bloque)})
+
+    lista_pedidos = list(
+        pedidos.select_related("usuario", "estado", "metodo_pago").order_by("fecha")
+    )
+    stock_bajo = list(
+        ProductoVariante.objects.filter(stock__lte=STOCK_BAJO, producto__visible=True)
+        .select_related("producto").order_by("stock", "producto__nombre")[:30]
+    )
+
+    return {
+        "ventas_total": ventas_total,
+        "ganancia_total": ganancia_total,
+        "margen": round(ganancia_total / ventas_total * 100) if ventas_total else 0,
+        "cantidad_pedidos": cantidad_pedidos,
+        "unidades": totales["unidades"] or 0,
+        "ticket_promedio": (ventas_total / cantidad_pedidos) if cantidad_pedidos else Decimal("0"),
+        "descuentos": resumen["descuentos"] or Decimal("0"),
+        "top_productos": top_productos,
+        "por_categoria": por_categoria,
+        "por_metodo": por_metodo,
+        "dias": dias,
+        "weeks": weeks,
+        "pedidos": lista_pedidos,
+        "stock_bajo": stock_bajo,
+        "start": timezone.localtime(start_date).date(),
+        "end": ultimo,
+    }
 
 
 @staff_requerido
 def report_dashboard(request):
-    start_date, end_date = _rango_fechas(request)
-
-    # 🔹 Consultar pedidos
-    pedidos = _pedidos_vendidos(start_date, end_date)
-    ventas_total = pedidos.aggregate(total=Sum('total'))['total'] or Decimal('0')
-    ganancia_total = _ganancia(pedidos)
-    cantidad_pedidos = pedidos.count()
-
-    # 🔹 Productos más vendidos
-    detalles = PedidoDetalle.objects.filter(pedido__in=pedidos)
-    top_products = (
-        detalles.values('variante')
-        .annotate(cantidad=Sum('cantidad'))
-        .order_by('-cantidad')
-    )
-
-    productos_con_info = []
-    for item in top_products:
-        try:
-            variante = ProductoVariante.objects.select_related('producto').get(pk=item['variante'])
-            productos_con_info.append({
-                'producto': variante.producto,
-                'cantidad': item['cantidad']
-            })
-        except ProductoVariante.DoesNotExist:
-            pass
-
-    paginator = Paginator(productos_con_info, 10)
-    page_number = request.GET.get('page')
-    top_products_page = paginator.get_page(page_number)
-
-    # 🔹 Ventas por semana
-    weeks = []
-    current = start_date
-    while current < end_date:
-        week_end = current + timedelta(days=6)
-        week_sales = pedidos.filter(fecha__gte=current, fecha__lt=min(week_end + timedelta(days=1), end_date)).aggregate(total=Sum('total'))['total'] or Decimal('0')
-        weeks.append({
-            'start': timezone.localtime(current).date(),
-            'end': timezone.localtime(min(week_end, end_date - timedelta(days=1))).date(),
-            'total': week_sales
-        })
-        current = week_end + timedelta(days=1)
-
-    # 🔹 Contexto para template
-    context = {
-        'ventas_total': ventas_total,
-        'ganancia_total': ganancia_total,
-        'cantidad_pedidos': cantidad_pedidos,
-        'top_products_page': top_products_page,
-        'weeks': weeks,
-        'start': timezone.localtime(start_date).date(),
-        'end': timezone.localtime(end_date - timedelta(days=1)).date(),
-    }
-
-    context.update(_contadores())
-    context["seccion"] = "reportes"
-    return render(request, "panel/reportes.html", context)
+    datos = _datos_reporte(*_rango_fechas(request))
+    datos["top_products_page"] = Paginator(datos["top_productos"], 10).get_page(request.GET.get("page"))
+    datos.update(_contadores())
+    datos["seccion"] = "reportes"
+    return render(request, "panel/reportes.html", datos)
 
 
 @staff_requerido
 def export_pdf(request):
-    start_date, end_date = _rango_fechas(request)
-    pedidos = _pedidos_vendidos(start_date, end_date)
-    ventas_total = pedidos.aggregate(total=Sum("total"))["total"] or Decimal("0")
-    ganancia_total = _ganancia(pedidos)
-
-    return generate_sales_pdf(
-        ventas_total=round(ventas_total, 2),
-        cantidad_pedidos=pedidos.count(),
-        ganancia_total=round(ganancia_total, 2),
-    )
+    return generate_sales_pdf(_datos_reporte(*_rango_fechas(request)))

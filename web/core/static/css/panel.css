@@ -289,3 +289,30 @@
 @media (max-width: 720px) { .kpis.kpis-3 { grid-template-columns: 1fr 1fr; } .kpis.kpis-3 .kpi:first-child { grid-column: 1 / -1; } }
 @media (min-width: 721px) { .only-sm { display: none !important; } } .tbl .prod span.only-sm { display: block; }
 .adm a.btn-red, .adm a.btn-dark { color: #fff; }
+
+/* ---------- Alta de producto: precio único + stock por color y talle ---------- */
+.precio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.precio-info { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.precio-info > div { flex: 1 1 160px; background: #f6f5f3; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.precio-info span { font-size: 12px; color: #8d8d8d; }
+.precio-info b { font-size: 17px; }
+.all-stock { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #141414; color: #fff; border-radius: 14px; padding: 10px 12px; margin-bottom: 6px; }
+.all-stock span { font-size: 13px; font-weight: 600; flex: 1; min-width: 160px; }
+.all-stock .input { width: 110px; height: 38px; background: #262626; border-color: #333; color: #fff; }
+.all-stock .btn { height: 38px; background: var(--red); color: #fff; border: 0; }
+.stock-grid { display: grid; }
+.sg-row { display: grid; grid-template-columns: 170px 1fr; gap: 14px; align-items: center; padding: 14px 0; border-top: 1px solid #eee; }
+.sg-row:first-child { border-top: 0; }
+.sg-color { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+.sg-color .sw { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); flex: none; }
+.sg-color small { color: #8d8d8d; font-weight: 500; font-size: 12px; margin-left: auto; }
+.sg-cells { display: flex; flex-wrap: wrap; gap: 8px; }
+.sg-cell { display: flex; align-items: stretch; height: 42px; border: 1px solid #e6e4e1; border-radius: 12px; overflow: hidden; background: #fff; cursor: text; }
+.sg-cell:has(input:focus) { border-color: #141414; box-shadow: 0 0 0 3px rgba(20,20,20,.08); }
+.sg-cell b { min-width: 42px; padding: 0 10px; background: #f3f2f0; display: grid; place-items: center; font-size: 12px; }
+.sg-cell input { width: 62px; border: 0; outline: 0; padding: 0 10px; font-size: 14px; font-weight: 600; background: transparent; }
+@media (max-width: 720px) {
+  .precio-grid { grid-template-columns: 1fr; }
+  .sg-row { grid-template-columns: 1fr; gap: 10px; }
+  .sg-color small { margin-left: 6px; }
+}

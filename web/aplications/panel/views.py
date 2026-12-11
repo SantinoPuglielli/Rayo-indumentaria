@@ -388,17 +388,15 @@ def producto_form(request, pk=None):
         if not colores:
             errores.append("Elegí al menos un color.")
 
-        # Variantes: una fila por cada color × talle
-        filas = []
-        for c in colores:
-            for t in talles:
-                clave = f"{c}|{t}"
-                venta = _decimal(request.POST.get(f"venta[{clave}]"))
-                compra = _decimal(request.POST.get(f"compra[{clave}]"))
-                if venta is None:
-                    errores.append(f"Falta el precio de venta de {c} / {t}.")
-                    continue
-                filas.append((c, t, _entero(request.POST.get(f"stock[{clave}]")), compra or Decimal("0"), venta))
+        # Un solo precio para todo el producto; lo que cambia por color y talle es el stock
+        precio_venta = _decimal(request.POST.get("precio_venta"))
+        precio_compra = _decimal(request.POST.get("precio_compra")) or Decimal("0")
+        if not precio_venta:
+            errores.append("Poné el precio de venta.")
+        filas = [
+            (c, t, _entero(request.POST.get(f"stock[{c}|{t}]")), precio_compra, precio_venta)
+            for c in colores for t in talles
+        ]
 
         if not errores:
             with transaction.atomic():
@@ -460,19 +458,21 @@ def producto_form(request, pk=None):
             return redirect("panel:productos")
 
     # Datos para el formulario
-    variantes = {}
+    variantes, precios = {}, {"compra": "", "venta": ""}
     if producto:
         for v in producto.variantes.all():
-            variantes[f"{v.color}|{v.talle}"] = {
-                "stock": v.stock, "compra": int(v.precio_compra), "venta": int(v.precio_venta),
-            }
+            variantes[f"{v.color}|{v.talle}"] = {"stock": v.stock}
+        # Si en algún momento hubo precios distintos, se toma el más alto
+        ultima = producto.variantes.order_by("-precio_venta").first()
+        if ultima:
+            precios = {"compra": int(ultima.precio_compra), "venta": int(ultima.precio_venta)}
     if request.method == "POST":  # si hubo errores, respetamos lo que eligió
         sel_talles = request.POST.getlist("talles")
         sel_colores = request.POST.getlist("colores")
+        precios = {"compra": request.POST.get("precio_compra", ""), "venta": request.POST.get("precio_venta", "")}
         for clave in request.POST:
-            if clave.startswith(("stock[", "compra[", "venta[")):
-                campo, resto = clave.split("[", 1)
-                variantes.setdefault(resto.rstrip("]"), {})[campo] = request.POST[clave]
+            if clave.startswith("stock["):
+                variantes.setdefault(clave[6:].rstrip("]"), {})["stock"] = request.POST[clave]
     elif producto:
         sel_talles, sel_colores = producto.talles, producto.colores
     else:
@@ -493,6 +493,7 @@ def producto_form(request, pk=None):
         "sel_talles": sel_talles,
         "sel_colores": sel_colores,
         "variantes": variantes,
+        "precios": precios,
         "imagenes": producto.imagenes.all() if producto else [],
     }, "productos")
 

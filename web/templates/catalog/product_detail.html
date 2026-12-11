@@ -152,7 +152,7 @@
         method: 'POST', body, headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' },
       });
       const data = await r.json();
-      if (data.success) { rayoToast('Agregaste el producto al carrito'); rayoCartCount(data.total_items); }
+      if (data.success) { rayoCartCount(data.total_items); window.rayoCartOpen ? rayoCartOpen() : rayoToast('Agregaste el producto al carrito'); }
       else rayoToast(data.error || 'No se pudo agregar', 'error');
     } catch (e) { rayoToast('No se pudo agregar al carrito', 'error'); }
     btn.disabled = false;

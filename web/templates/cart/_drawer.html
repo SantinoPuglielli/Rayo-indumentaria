@@ -1,0 +1,44 @@
+{% load static rayo %}
+<div class="cd-head">
+  <h3>Tu carrito{% if unidades %} <span>{{ unidades }} producto{{ unidades|pluralize }}</span>{% endif %}</h3>
+  <button class="icon-btn" type="button" data-cart-close aria-label="Cerrar carrito"><i class="bi bi-x-lg"></i></button>
+</div>
+{% if cart %}
+<div class="cd-list">
+  {% for item in cart %}
+  <div class="cd-line">
+    <a class="th" href="{% url 'catalog:detail' item.producto.pk %}">{% if item.image %}<img src="{{ item.image }}" alt="{{ item.producto.nombre }} {{ item.variante.color }}">{% else %}<img src="{% static 'img/placeholder.png' %}" alt="" style="object-fit:contain;padding:12px">{% endif %}</a>
+    <div class="info">
+      <div class="top"><a class="nm" href="{% url 'catalog:detail' item.producto.pk %}">{{ item.producto.nombre }}</a><b>{{ item.subtotal|ars }}</b></div>
+      <div class="vr">{{ item.variante.color }} · Talle {{ item.variante.talle }}</div>
+      {% if item.sin_stock %}<div class="warn"><i class="bi bi-exclamation-triangle"></i> Sólo quedan {{ item.stock }}. Bajá la cantidad.</div>{% endif %}
+      <div class="acts">
+        <div class="qty">
+          <form method="post" action="{% url 'cart:decrease' item.id %}" data-cart-ajax>{% csrf_token %}<button type="submit" aria-label="Menos"><i class="bi bi-dash"></i></button></form>
+          <span>{{ item.qty }}</span>
+          <form method="post" action="{% url 'cart:increase' item.id %}" data-cart-ajax>{% csrf_token %}<button type="submit" aria-label="Más" {% if item.qty >= item.stock %}disabled{% endif %}><i class="bi bi-plus"></i></button></form>
+        </div>
+        <form method="post" action="{% url 'cart:remove' item.id %}" data-cart-ajax>{% csrf_token %}<button class="link" type="submit">Eliminar</button></form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<div class="cd-foot">
+  <form method="post" action="{% if mp_disponible %}{% url 'payments:crear_preferencia' %}{% else %}{% url 'payments:pago_transferencia' %}{% endif %}" data-checkout>
+    {% csrf_token %}
+    <div class="cd-methods">
+      <label class="cd-method"><input type="radio" name="metodo" value="mp" data-action="{% url 'payments:crear_preferencia' %}" data-total="{{ total|ars }}" {% if mp_disponible %}checked{% else %}disabled{% endif %}><span class="radio"></span><span class="logo-mp">MP</span><span class="mi"><b>Mercado Pago</b><small>{% if mp_disponible %}Tarjetas o dinero en cuenta{% else %}No disponible{% endif %}</small></span></label>
+      <label class="cd-method"><input type="radio" name="metodo" value="tr" data-action="{% url 'payments:pago_transferencia' %}" data-total="{{ total_transferencia|ars }}" {% if not mp_disponible %}checked{% endif %}><span class="radio"></span><span class="logo-tr"><i class="bi bi-bank"></i></span><span class="mi"><b>Transferencia</b><small>{% if descuento %}{{ descuento_transferencia }}% off{% else %}CBU al confirmar{% endif %}</small></span></label>
+    </div>
+    <div class="cd-row"><span>Subtotal</span><span>{{ total|ars }}</span></div>
+    {% if descuento %}<div class="cd-row" data-descuento-row {% if mp_disponible %}hidden{% endif %}><span>Descuento transferencia</span><span style="color:#ff6a6f">-{{ descuento|ars }}</span></div>{% endif %}
+    <div class="cd-row"><span>Envío</span><span>A coordinar</span></div>
+    <div class="cd-total"><span>Total</span><b data-total>{% if mp_disponible %}{{ total|ars }}{% else %}{{ total_transferencia|ars }}{% endif %}</b></div>
+    <button class="btn btn-red btn-block" type="submit" {% if hay_problemas_stock %}disabled{% endif %}>{% if user.is_authenticated %}Finalizar compra{% else %}Ingresar y finalizar{% endif %} <i class="bi bi-arrow-right"></i></button>
+  </form>
+  <div class="cd-links"><a href="{% url 'cart:view' %}">Ver carrito completo</a><form method="post" action="{% url 'cart:clear' %}" data-cart-ajax data-confirm-msg="¿Vaciar el carrito?">{% csrf_token %}<button class="link" type="submit">Vaciar carrito</button></form></div>
+</div>
+{% else %}
+<div class="cd-empty"><i class="bi bi-bag"></i><h4>Tu carrito está vacío</h4><p>Sumá productos desde la tienda.</p><a class="btn btn-white" href="{% url 'catalog:list' %}">Ir a la tienda</a></div>
+{% endif %}

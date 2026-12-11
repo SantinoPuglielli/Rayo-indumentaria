@@ -13,7 +13,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from aplications.catalog.models import Producto, ProductoVariante
+from aplications.catalog.models import Producto, ProductoImagen, ProductoVariante
 from aplications.orders.services import calcular_descuento
 from aplications.payments import servicio_mp
 from aplications.payments.models import MetodoPago
@@ -40,11 +40,33 @@ def _es_ajax(request):
     )
 
 
-def cart_view(request):
+def _fotos_por_color(variantes):
+    """{(producto_id, color en minúsculas): url} con la primera foto de cada color ("" = foto general)."""
+    fotos = {}
+    imagenes = ProductoImagen.objects.filter(
+        producto_id__in={v.producto_id for v in variantes}
+    ).order_by("orden", "pk")
+    for img in imagenes:
+        if img.imagen:
+            fotos.setdefault((img.producto_id, (img.color or "").strip().lower()), img.imagen.url)
+    return fotos
+
+
+def _imagen_variante(variante, fotos):
+    """La foto del color elegido; si no hay, la principal del producto o una general."""
+    return (
+        fotos.get((variante.producto_id, variante.color.strip().lower()))
+        or (variante.producto.imagen.url if variante.producto.imagen else None)
+        or fotos.get((variante.producto_id, ""))
+    )
+
+
+def _contexto_carrito(request):
     cart = _get_cart(request)
     variantes = ProductoVariante.objects.select_related("producto").in_bulk(
         [int(k) for k in cart if str(k).isdigit()]
     )
+    fotos = _fotos_por_color(variantes.values())
 
     items, total, cambiado = [], Decimal("0"), False
     for key, item in list(cart.items()):
@@ -65,7 +87,7 @@ def cart_view(request):
             "price": price,
             "qty": qty,
             "subtotal": subtotal,
-            "image": item.get("image"),
+            "image": _imagen_variante(variante, fotos),
             "stock": variante.stock,
             "sin_stock": qty > variante.stock,
         })
@@ -73,7 +95,7 @@ def cart_view(request):
     if cambiado:
         _save_cart(request, cart)
     descuento = calcular_descuento(total, MetodoPago.TRANSFERENCIA)
-    return render(request, "cart/cart.html", {
+    return {
         "cart": items,
         "total": total,
         "descuento": descuento,
@@ -81,7 +103,27 @@ def cart_view(request):
         "unidades": sum(i["qty"] for i in items),
         "mp_disponible": servicio_mp.esta_configurado(),
         "hay_problemas_stock": any(i["sin_stock"] for i in items),
-    })
+    }
+
+
+def cart_view(request):
+    return render(request, "cart/cart.html", _contexto_carrito(request))
+
+
+def cart_drawer(request):
+    """Contenido del carrito desplegable (panel lateral derecho)."""
+    return render(request, "cart/_drawer.html", _contexto_carrito(request))
+
+
+def _responder(request, error=None):
+    """Respuesta de las acciones del carrito: JSON si viene del panel lateral, si no redirección."""
+    if _es_ajax(request):
+        return JsonResponse({
+            "success": error is None, "error": error, "total_items": _total_items(_get_cart(request)),
+        })
+    if error:
+        messages.error(request, error)
+    return redirect("cart:view")
 
 
 @require_POST
@@ -101,10 +143,7 @@ def add_to_cart(request, variante_id):
             f"Sólo quedan {disponible} unidades disponibles de este talle."
             if disponible else "No hay más stock disponible de este producto."
         )
-        if _es_ajax(request):
-            return JsonResponse({"success": False, "error": mensaje, "total_items": _total_items(cart)})
-        messages.error(request, mensaje)
-        return redirect("cart:view")
+        return _responder(request, mensaje)
 
     if key in cart:
         cart[key]["qty"] = qty_actual + sumar
@@ -119,10 +158,7 @@ def add_to_cart(request, variante_id):
             agregados_carrito=F("agregados_carrito") + 1
         )
     _save_cart(request, cart)
-
-    if _es_ajax(request):
-        return JsonResponse({"success": True, "total_items": _total_items(cart)})
-    return redirect("cart:view")
+    return _responder(request)
 
 
 @require_POST
@@ -130,13 +166,13 @@ def remove_from_cart(request, variante_id):
     cart = _get_cart(request)
     if cart.pop(str(variante_id), None) is not None:
         _save_cart(request, cart)
-    return redirect("cart:view")
+    return _responder(request)
 
 
 @require_POST
 def clear_cart(request):
     _save_cart(request, {})
-    return redirect("cart:view")
+    return _responder(request)
 
 
 @require_POST
@@ -146,11 +182,10 @@ def increase_qty(request, variante_id):
     if key in cart:
         variante = get_object_or_404(ProductoVariante, pk=variante_id)
         if int(cart[key]["qty"]) + 1 > variante.stock:
-            messages.error(request, "No hay más stock disponible de este producto.")
-        else:
-            cart[key]["qty"] = int(cart[key]["qty"]) + 1
-            _save_cart(request, cart)
-    return redirect("cart:view")
+            return _responder(request, "No hay más stock disponible de este producto.")
+        cart[key]["qty"] = int(cart[key]["qty"]) + 1
+        _save_cart(request, cart)
+    return _responder(request)
 
 
 @require_POST
@@ -162,7 +197,7 @@ def decrease_qty(request, variante_id):
         if cart[key]["qty"] <= 0:
             del cart[key]
         _save_cart(request, cart)
-    return redirect("cart:view")
+    return _responder(request)
 
 
 # Alias usado por la plantilla del carrito.

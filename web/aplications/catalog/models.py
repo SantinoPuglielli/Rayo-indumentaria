@@ -6,7 +6,7 @@ ORDEN_TALLES = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL", "ÚNICO", "UNIC
 
 
 def ordenar_talles(talles):
-    """Ordena talles de ropa (S, M, L...) y numéricos (38, 40...) de forma natural."""
+    """Ordena talles de ropa (S, M, L...) y numéricos (38, 40...) de forma natural, sin repetidos."""
     def clave(t):
         t2 = str(t).strip().upper()
         if t2 in ORDEN_TALLES:
@@ -15,7 +15,7 @@ def ordenar_talles(talles):
             return (1, float(t2.replace(",", ".")), "")
         except ValueError:
             return (2, 0, t2)
-    return sorted(talles, key=clave)
+    return sorted({str(t).strip() for t in talles if t}, key=clave)
 
 
 class Categoria(models.Model):
