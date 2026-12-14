@@ -9,6 +9,7 @@ variables de entorno (o de un archivo `.env` en desarrollo). Mirá
 - En producción: definir DEBUG=False, SECRET_KEY, DATABASE_URL, etc.
 """
 
+import os
 from pathlib import Path
 
 import environ
@@ -159,7 +160,20 @@ MEDIA_ROOT = BASE_DIR / "media"
 # Si se define CLOUDINARY_URL, las imágenes que se suben desde el admin se
 # guardan en Cloudinary. Es necesario en hosts gratuitos (como Render), que
 # borran los archivos subidos cada vez que el servicio se reinicia.
-CLOUDINARY_URL = env("CLOUDINARY_URL", default="")
+# Se toleran errores comunes al pegarla: espacios, comillas o el prefijo "CLOUDINARY_URL=".
+CLOUDINARY_URL = env("CLOUDINARY_URL", default="").strip().strip("'\"").strip()
+if CLOUDINARY_URL.upper().startswith("CLOUDINARY_URL="):
+    CLOUDINARY_URL = CLOUDINARY_URL.split("=", 1)[1].strip().strip("'\"").strip()
+if CLOUDINARY_URL and (
+    not CLOUDINARY_URL.startswith("cloudinary://") or "<" in CLOUDINARY_URL or "*" in CLOUDINARY_URL
+):
+    raise ImproperlyConfigured(
+        "La variable CLOUDINARY_URL está mal copiada. Tiene que tener la forma "
+        "cloudinary://API_KEY:API_SECRET@nombre_de_la_cuenta (sin <, >, asteriscos ni espacios)."
+    )
+os.environ["CLOUDINARY_URL"] = CLOUDINARY_URL  # la librería de Cloudinary la lee de acá
+if not CLOUDINARY_URL:
+    os.environ.pop("CLOUDINARY_URL", None)
 USE_CLOUDINARY = bool(CLOUDINARY_URL)
 
 if USE_CLOUDINARY:
