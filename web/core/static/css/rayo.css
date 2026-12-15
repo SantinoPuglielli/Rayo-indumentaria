@@ -558,15 +558,6 @@ textarea.input { height: 120px; padding: 14px 16px; resize: none; line-height: 1
   .value h3 { margin-top: 20px; }
   .visit .txt { padding: 28px 22px; }
   .map { min-height: 260px; }
-  /* menú desplegable */
-  body.menu-open .drawer { display: block; position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.6); }
-  .drawer .sheet { position: absolute; top: 0; right: 0; bottom: 0; width: 86%; background: var(--ink); border-left: 1px solid var(--line); padding: 20px 22px; display: flex; flex-direction: column; }
-  .drawer .sheet-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
-  .drawer .searchbox { display: flex; width: 100%; font-size: 15px; justify-content: flex-start; padding: 0 16px; height: 48px; margin: 0 0 18px; }
-  .drawer nav a { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); font-family: var(--display); font-weight: 800; font-size: 26px; letter-spacing: -.03em; }
-  .drawer nav a.sale { color: var(--red-2); }
-  .drawer nav a i { font-size: 18px; color: var(--muted); }
-  .drawer .sheet-foot { margin-top: auto; display: grid; gap: 10px; }
 }
 .account > *, .pform > *, .dash > * { min-width: 0; }
 .about-photo.collage { display: grid; grid-template-columns: 1.3fr 1fr 1fr; grid-template-rows: minmax(0, 1fr); gap: 12px; border-radius: 0; overflow: hidden; }
@@ -795,3 +786,24 @@ body.cart-open .cd-sheet { transform: none; }
 .cd-loading { flex: 1; display: grid; place-items: center; font-size: 28px; color: var(--muted); }
 .cd-loading i { animation: cd-gira 1s linear infinite; }
 @keyframes cd-gira { to { transform: rotate(360deg); } }
+
+/* ---------- Menú: si no entra al lado del logo, pasa al botón ☰ ----------
+   El JS de base.html agrega .nav-compacta cuando los links no entran
+   (depende de cuántas categorías haya y de lo largo de sus nombres). */
+.nav { overflow: hidden; }
+.header.nav-compacta .nav { display: none; }
+.header.nav-compacta .menu-btn { display: grid; }
+/* Barra roja: en pantallas medianas, sólo los dos primeros avisos para que no ocupe dos renglones */
+@media (max-width: 1280px) {
+  .topbar span:nth-child(n+3) { display: none; }
+}
+
+/* ---------- Menú desplegable (☰): en celular y cuando el menú no entra ---------- */
+body.menu-open .drawer { display: block; position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.6); }
+.drawer .sheet { position: absolute; top: 0; right: 0; bottom: 0; width: min(420px, 86%); background: var(--ink); border-left: 1px solid var(--line); padding: 20px 22px; display: flex; flex-direction: column; }
+.drawer .sheet-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+.drawer .searchbox { display: flex; width: 100%; font-size: 15px; justify-content: flex-start; padding: 0 16px; height: 48px; margin: 0 0 18px; }
+.drawer nav a { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); font-family: var(--display); font-weight: 800; font-size: 26px; letter-spacing: -.03em; }
+.drawer nav a.sale { color: var(--red-2); }
+.drawer nav a i { font-size: 18px; color: var(--muted); }
+.drawer .sheet-foot { margin-top: auto; display: grid; gap: 10px; }

@@ -116,6 +116,28 @@
 {% endblock %}
 
 <script>
+// Si los links del menú no entran entre el logo y los íconos, se muestra el botón ☰
+(function () {
+  const header = document.querySelector('.header');
+  const nav = header && header.querySelector('.nav');
+  if (!nav) return;
+  function ajustar() {
+    header.classList.remove('nav-compacta');
+    if (getComputedStyle(nav).display === 'none') return;  // celular: ya usa el ☰
+    const links = nav.querySelectorAll('a');
+    const ultimo = links[links.length - 1];
+    const marca = header.querySelector('.brand').getBoundingClientRect();
+    const tools = header.querySelector('.tools').getBoundingClientRect();
+    const no_entra = nav.scrollWidth > nav.clientWidth + 1
+      || links[0].getBoundingClientRect().left < marca.right + 16
+      || (ultimo && ultimo.getBoundingClientRect().right > tools.left - 16);
+    header.classList.toggle('nav-compacta', no_entra);
+  }
+  ajustar();
+  window.addEventListener('resize', ajustar);
+  if (document.fonts) document.fonts.ready.then(ajustar);
+})();
+
 (function () {
   // Menú del celular
   document.querySelectorAll('[data-menu-open]').forEach(b => b.addEventListener('click', () => document.body.classList.add('menu-open')));
