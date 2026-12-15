@@ -19,6 +19,7 @@ from django.db import transaction
 from django.db.models import Count, DecimalField, ExpressionWrapper, F, Min, Q, Sum
 from django.db.models.deletion import ProtectedError
 from django.db.models.functions import TruncDate
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -33,6 +34,7 @@ from aplications.catalog.models import (
     ProductoImagen,
     ProductoVariante,
     Talle,
+    ordenar_fotos,
     ordenar_talles,
 )
 from aplications.orders import services
@@ -364,12 +366,17 @@ def producto_form(request, pk=None):
         color_nuevo = (request.POST.get("color_nuevo") or "").strip()[:50]
         color_nuevo_hex = (request.POST.get("color_nuevo_hex") or "").strip()[:7]
 
+        # Si ya existe con otras mayúsculas ("xs" y "XS"), se usa el que ya está.
         if talle_nuevo:
-            Talle.objects.get_or_create(nombre=talle_nuevo)
+            existente = Talle.objects.filter(nombre__iexact=talle_nuevo).first()
+            talle_nuevo = existente.nombre if existente else Talle.objects.create(nombre=talle_nuevo).nombre
             if talle_nuevo not in talles:
                 talles.append(talle_nuevo)
         if color_nuevo:
-            Color.objects.get_or_create(nombre=color_nuevo, defaults={"codigo_hex": color_nuevo_hex or None})
+            existente = Color.objects.filter(nombre__iexact=color_nuevo).first()
+            if existente is None:
+                existente = Color.objects.create(nombre=color_nuevo, codigo_hex=color_nuevo_hex or None)
+            color_nuevo = existente.nombre
             if color_nuevo not in colores:
                 colores.append(color_nuevo)
 
@@ -436,9 +443,17 @@ def producto_form(request, pk=None):
                     if color_foto is not None and color_foto != (img.color or ""):
                         img.color = color_foto or None
                         img.save(update_fields=["color"])
-                # Fotos nuevas
+                # Orden de las fotos (el que quedó al arrastrarlas en el panel)
+                ids = [int(i) for i in (request.POST.get("orden_fotos") or "").split(",") if i.isdigit()]
+                posicion = {pk: n for n, pk in enumerate(ids)}
+                for img in producto.imagenes.all():
+                    nuevo_orden = posicion.get(img.pk, len(ids) + img.orden)
+                    if img.orden != nuevo_orden:
+                        img.orden = nuevo_orden
+                        img.save(update_fields=["orden"])
+                # Fotos nuevas (van al final)
                 color_nuevas = request.POST.get("color_fotos_nuevas") or None
-                orden = producto.imagenes.count()
+                orden = max([i.orden for i in producto.imagenes.all()] or [-1]) + 1
                 for archivo in request.FILES.getlist("fotos"):
                     ProductoImagen.objects.create(producto=producto, imagen=archivo, color=color_nuevas, orden=orden)
                     orden += 1
@@ -494,8 +509,32 @@ def producto_form(request, pk=None):
         "sel_colores": sel_colores,
         "variantes": variantes,
         "precios": precios,
-        "imagenes": producto.imagenes.all() if producto else [],
+        "imagenes": ordenar_fotos(producto.imagenes.all(), producto) if producto else [],
+        "talles_en_uso": set(ProductoVariante.objects.values_list("talle", flat=True)),
+        "colores_en_uso": set(ProductoVariante.objects.values_list("color", flat=True)),
     }, "productos")
+
+
+@staff_requerido
+@require_POST
+def opcion_eliminar(request):
+    """Borra un talle o un color de la lista de opciones, si ningún producto lo usa."""
+    tipo = request.POST.get("tipo")
+    nombre = (request.POST.get("nombre") or "").strip()
+    modelo, campo = {"talle": (Talle, "talle"), "color": (Color, "color")}.get(tipo, (None, None))
+    if modelo is None or not nombre:
+        return JsonResponse({"ok": False, "error": "Opción inválida."}, status=400)
+    productos = list(
+        Producto.objects.filter(**{f"variantes__{campo}": nombre}).distinct().values_list("nombre", flat=True)[:5]
+    )
+    if productos:
+        return JsonResponse({"ok": False, "error": (
+            f"No se puede borrar «{nombre}» porque lo usa{'n' if len(productos) > 1 else ''}: "
+            f"{', '.join(productos)}. Sacalo de {'esos productos' if len(productos) > 1 else 'ese producto'} primero."
+        )})
+    modelo.objects.filter(nombre=nombre).delete()
+    _registrar(request, "ELIMINAR", tipo.capitalize(), None, nombre)
+    return JsonResponse({"ok": True})
 
 
 # =====================================================================

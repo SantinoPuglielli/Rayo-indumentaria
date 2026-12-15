@@ -45,7 +45,10 @@ def _fotos_por_color(variantes):
     fotos = {}
     imagenes = ProductoImagen.objects.filter(
         producto_id__in={v.producto_id for v in variantes}
-    ).order_by("orden", "pk")
+    ).select_related("producto")
+    # La principal primero, después en el orden elegido en el panel
+    imagenes = sorted(imagenes, key=lambda i: (
+        i.imagen.name != (i.producto.imagen.name if i.producto.imagen else ""), i.orden, i.pk))
     for img in imagenes:
         if img.imagen:
             fotos.setdefault((img.producto_id, (img.color or "").strip().lower()), img.imagen.url)

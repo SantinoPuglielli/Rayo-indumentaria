@@ -85,7 +85,8 @@
   const variante = () => variantes.find(v => v.color === color && v.talle === talle);
 
   function galeria() {
-    let fotos = (fotosColor[color] || []).concat(fotosGenerales);
+    // Si el color tiene fotos propias se muestran sólo esas; si no, las generales.
+    let fotos = (fotosColor[color] || []).length ? fotosColor[color] : fotosGenerales.slice();
     if (!fotos.length && fotoPrincipal) fotos = [fotoPrincipal];
     if (!fotos.length) return;
     const n = fotos.length;

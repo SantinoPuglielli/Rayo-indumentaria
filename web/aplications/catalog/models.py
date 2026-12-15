@@ -150,6 +150,12 @@ class ProductoImagen(models.Model):
         return f"{self.producto.nombre} - Imagen general {self.orden}"
 
 
+def ordenar_fotos(imagenes, producto):
+    """Fotos en el orden elegido en el panel, con la foto principal siempre primera."""
+    principal = producto.imagen.name if producto and producto.imagen else ""
+    return sorted(imagenes, key=lambda i: (i.imagen.name != principal, i.orden, i.pk))
+
+
 class Favorito(models.Model):
     usuario = models.ForeignKey(User, on_delete=models.CASCADE, related_name="favoritos")
     producto = models.ForeignKey(Producto, on_delete=models.CASCADE, related_name="favoritos_rel")

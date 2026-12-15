@@ -26,24 +26,26 @@
         </div>
       </div></div>
 
-    <div class="box-w"><h3><span class="l"><span class="step">2</span>Talles</span><small>Tocá para elegir</small></h3><div class="sub">Elegí todos los talles en los que viene este producto.</div>
-      <div class="opts" data-talles>{% for t in todos_talles %}<label class="opt size"><input type="checkbox" name="talles" value="{{ t }}" {% if t in sel_talles %}checked{% endif %}>{{ t }}</label>{% endfor %}</div>
+    <div class="box-w"><h3><span class="l"><span class="step">2</span>Talles</span><small>Tocá para elegir</small></h3><div class="sub">Elegí todos los talles en los que viene este producto. Con la <i class="bi bi-x"></i> borrás de la lista un talle que no usás.</div>
+      <div class="opts" data-talles>{% for t in todos_talles %}<label class="opt size"><input type="checkbox" name="talles" value="{{ t }}" {% if t in sel_talles %}checked{% endif %}>{{ t }}<button type="button" class="del" data-borrar="talle" data-nombre="{{ t }}" title="Borrar el talle {{ t }} de la lista" aria-label="Borrar talle {{ t }}"><i class="bi bi-x"></i></button></label>{% endfor %}</div>
       <div class="opt-new"><input class="input" name="talle_nuevo" maxlength="10" placeholder="+ Otro talle (ej: 42)" data-talle-nuevo></div>
       <div class="sel-note"><i class="bi bi-check-circle-fill" style="color:#16a34a"></i> Seleccionados: <b data-sel-talles>—</b></div></div>
 
-    <div class="box-w"><h3><span class="l"><span class="step">3</span>Colores</span><small>Tocá para elegir</small></h3><div class="sub">Los mismos colores que después aparecen en los filtros de la tienda.</div>
-      <div class="opts" data-colores>{% for nombre, hexa in colores_db.items %}<label class="opt"><input type="checkbox" name="colores" value="{{ nombre }}" data-hex="{{ hexa }}" {% if nombre in sel_colores %}checked{% endif %}><i class="sw" style="background:{{ hexa }}"></i>{{ nombre }} <i class="bi bi-check2 ck"></i></label>{% endfor %}</div>
+    <div class="box-w"><h3><span class="l"><span class="step">3</span>Colores</span><small>Tocá para elegir</small></h3><div class="sub">Los mismos colores que después aparecen en los filtros de la tienda. Con la <i class="bi bi-x"></i> borrás de la lista un color que no usás.</div>
+      <div class="opts" data-colores>{% for nombre, hexa in colores_db.items %}<label class="opt"><input type="checkbox" name="colores" value="{{ nombre }}" data-hex="{{ hexa }}" {% if nombre in sel_colores %}checked{% endif %}><i class="sw" style="background:{{ hexa }}"></i>{{ nombre }} <i class="bi bi-check2 ck"></i><button type="button" class="del" data-borrar="color" data-nombre="{{ nombre }}" title="Borrar el color {{ nombre }} de la lista" aria-label="Borrar color {{ nombre }}"><i class="bi bi-x"></i></button></label>{% endfor %}</div>
       <div class="opt-new"><input class="input" name="color_nuevo" maxlength="50" placeholder="+ Nuevo color (ej: Bordó)" data-color-nuevo><input type="color" name="color_nuevo_hex" value="#7a1f2b" title="Elegí el tono"></div>
       <div class="sel-note"><i class="bi bi-check-circle-fill" style="color:#16a34a"></i> Seleccionados: <b data-sel-colores>—</b></div></div>
 
-    <div class="box-w"><h3><span class="l"><span class="step">4</span>Fotos</span></h3><div class="sub">Asigná cada foto a un color para que cambie cuando el cliente elige ese color. Marcá cuál es la principal.</div>
+    <div class="box-w"><h3><span class="l"><span class="step">4</span>Fotos</span></h3><div class="sub">Asigná cada foto a un color para que cambie cuando el cliente elige ese color. <b>Arrastrá las fotos</b> (o usá las flechas) para elegir el orden: la principal siempre se muestra primero.</div>
       <div class="drop" data-drop><span class="ic"><i class="bi bi-cloud-arrow-up"></i></span><div><b data-drop-txt>Arrastrá tus fotos acá o tocá para elegirlas</b><span>JPG, PNG o WEBP · podés subir varias juntas</span></div>
         <input type="file" name="fotos" accept="image/*" multiple data-fotos></div>
       <div class="opt-new"><span class="muted" style="font-size:13px">Las fotos nuevas son del color:</span>
         <select class="input" name="color_fotos_nuevas" data-color-fotos style="width:200px"><option value="">Todos los colores</option></select></div>
       <div class="photos">
         {% for img in imagenes %}
-        <div class="ph"><img src="{{ img.imagen.url }}" alt="">
+        <div class="ph" draggable="true" data-foto="{{ img.pk }}"><img src="{{ img.imagen.url }}" alt="" draggable="false">
+          <button type="button" class="mv izq" data-mover="-1" title="Mover a la izquierda" aria-label="Mover a la izquierda"><i class="bi bi-chevron-left"></i></button>
+          <button type="button" class="mv der" data-mover="1" title="Mover a la derecha" aria-label="Mover a la derecha"><i class="bi bi-chevron-right"></i></button>
           <label class="main-r"><input type="radio" name="principal" value="{{ img.pk }}" {% if producto.imagen.name == img.imagen.name %}checked{% endif %}><span class="si">Principal</span><span class="no">Hacer principal</span></label>
           <label class="x" title="Borrar foto"><input type="checkbox" name="borrar_foto_{{ img.pk }}" value="1"><i class="bi bi-x"></i></label>
           <select name="color_foto_{{ img.pk }}" data-color-foto data-actual="{{ img.color|default:'' }}"><option value="">Todos los colores</option></select>
@@ -52,6 +54,7 @@
         <div data-previews style="display:contents"></div>
       </div>
       {% if not imagenes %}<input type="hidden" name="principal" value="primera">{% endif %}
+      <input type="hidden" name="orden_fotos" data-orden-fotos value="{% for img in imagenes %}{{ img.pk }}{% if not forloop.last %},{% endif %}{% endfor %}">
     </div>
 
     <div class="box-w" id="precio"><h3><span class="l"><span class="step">5</span>Precio</span></h3><div class="sub">Es el mismo para todos los colores y talles del producto.</div>
@@ -220,6 +223,67 @@
   // Al elegir la principal se actualiza la vista previa
   $$('input[name=principal]').forEach(r => r.addEventListener('change', () => { const p = $('[data-prev-img]'); p.src = r.closest('.ph').querySelector('img').src; p.style.cssText = ''; }));
   const nuevo = $('[data-nuevo]'); $('[data-prev-nuevo]').hidden = !nuevo.checked;
+
+  // ---- Orden de las fotos: arrastrar (compu) o flechas (celular) ----
+  const fotos = $('.photos');
+  const guardarOrden = () => { $('[data-orden-fotos]').value = $$('.photos [data-foto]').map(f => f.dataset.foto).join(','); };
+  const principalPrimero = () => {
+    const p = form.querySelector('input[name=principal]:checked');
+    const ph = p && p.closest('[data-foto]');
+    if (ph && ph !== fotos.querySelector('[data-foto]')) fotos.prepend(ph);
+    guardarOrden();
+  };
+  let arrastrada = null;
+  fotos.addEventListener('dragstart', e => {
+    arrastrada = e.target.closest('[data-foto]');
+    if (!arrastrada) return;
+    arrastrada.classList.add('arrastrando');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', arrastrada.dataset.foto);
+  });
+  fotos.addEventListener('dragover', e => {
+    if (!arrastrada) return;
+    e.preventDefault();
+    const sobre = e.target.closest('[data-foto]');
+    if (!sobre || sobre === arrastrada) return;
+    const r = sobre.getBoundingClientRect();
+    sobre[e.clientX > r.left + r.width / 2 ? 'after' : 'before'](arrastrada);
+  });
+  fotos.addEventListener('dragend', () => {
+    if (arrastrada) arrastrada.classList.remove('arrastrando');
+    arrastrada = null;
+    guardarOrden();
+  });
+  fotos.addEventListener('click', e => {
+    const b = e.target.closest('[data-mover]');
+    if (!b) return;
+    e.preventDefault();
+    const ph = b.closest('[data-foto]');
+    const lista = $$('.photos [data-foto]');
+    const destino = lista[lista.indexOf(ph) + Number(b.dataset.mover)];
+    if (destino) destino[b.dataset.mover === '1' ? 'after' : 'before'](ph);
+    guardarOrden();
+  });
+  $$('input[name=principal]').forEach(r => r.addEventListener('change', principalPrimero));
+
+  // ---- Borrar talles y colores de la lista ----
+  form.addEventListener('click', async e => {
+    const b = e.target.closest('[data-borrar]');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const tipo = b.dataset.borrar, nombre = b.dataset.nombre;
+    if (!confirm(`¿Borrar el ${tipo} «${nombre}» de la lista? No se puede deshacer.`)) return;
+    const datos = new FormData();
+    datos.append('tipo', tipo); datos.append('nombre', nombre);
+    datos.append('csrfmiddlewaretoken', form.querySelector('[name=csrfmiddlewaretoken]').value);
+    try {
+      const r = await fetch('{% url "panel:opcion_eliminar" %}', { method: 'POST', body: datos, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+      const j = await r.json();
+      if (!j.ok) { alert(j.error || 'No se pudo borrar.'); return; }
+      b.closest('label').remove();
+      armarTabla();
+    } catch (err) { alert('No se pudo borrar. Revisá tu conexión y probá de nuevo.'); }
+  });
   armarTabla();
 })();
 </script>

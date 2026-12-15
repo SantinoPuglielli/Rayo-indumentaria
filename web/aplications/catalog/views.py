@@ -10,7 +10,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 
 from django.views.decorators.http import require_POST
 
-from .models import Categoria, Favorito, Producto, ProductoVariante, ordenar_talles
+from .models import Categoria, Favorito, Producto, ProductoVariante, ordenar_fotos, ordenar_talles
 
 
 def _to_decimal(value, default=None):
@@ -146,7 +146,7 @@ def product_detail(request, pk):
 
     # Imágenes agrupadas por color (las "generales" se muestran con cualquier color)
     generales, por_color = [], {}
-    for img in producto.imagenes.all():
+    for img in ordenar_fotos(producto.imagenes.all(), producto):
         if img.color:
             por_color.setdefault(img.color, []).append(img.imagen.url)
         else:

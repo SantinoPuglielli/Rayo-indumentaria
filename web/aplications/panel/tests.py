@@ -194,3 +194,83 @@ class CorreccionesTests(TestCase):
         resp = self.client.get(reverse("reports:export_pdf"))
         self.assertEqual(resp["Content-Type"], "application/pdf")
         self.assertTrue(resp.content.startswith(b"%PDF"))
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="rayo-test-"))
+class FotosYOpcionesTests(TestCase):
+    GIF = b"GIF89a\x01\x00\x01\x00\x00\x00\x00;"
+
+    def setUp(self):
+        from aplications.catalog.models import Color, Talle
+        self.producto = Producto.objects.create(
+            nombre="Remera", descripcion="-", categoria=Categoria.objects.create(nombre="Remeras")
+        )
+        for color in ["Negro", "Blanco"]:
+            ProductoVariante.objects.create(producto=self.producto, talle="M", color=color, stock=3,
+                                            precio_compra=Decimal("1"), precio_venta=Decimal("10"))
+        Talle.objects.create(nombre="M")
+        Color.objects.create(nombre="Negro")
+        Color.objects.create(nombre="Blanco")
+        self.client.force_login(_usuario("dueño", staff=True))
+
+    def _foto(self, nombre, color, orden):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        from aplications.catalog.models import ProductoImagen
+        return ProductoImagen.objects.create(producto=self.producto, color=color, orden=orden,
+                                             imagen=SimpleUploadedFile(nombre, self.GIF))
+
+    def test_galeria_principal_primero_y_sin_fotos_de_otro_color(self):
+        espalda = self._foto("negro-espalda.gif", "Negro", 0)
+        frente = self._foto("negro-frente.gif", "Negro", 1)
+        general = self._foto("general.gif", None, 2)
+        self.producto.imagen = frente.imagen.name
+        self.producto.save()
+        resp = self.client.get(reverse("catalog:detail", args=[self.producto.pk]))
+        self.assertEqual(resp.context["fotos_por_color"]["Negro"], [frente.imagen.url, espalda.imagen.url])
+        # La general queda para los colores que no tienen fotos propias
+        self.assertEqual(resp.context["fotos_generales"], [general.imagen.url])
+        self.assertContains(resp, "fotosColor[color] || []).length ? fotosColor[color] : fotosGenerales")
+
+    def test_ordenar_fotos_desde_el_panel(self):
+        a, b, c = self._foto("a.gif", "Negro", 0), self._foto("b.gif", "Negro", 1), self._foto("c.gif", "Blanco", 2)
+        datos = {
+            "nombre": "Remera", "descripcion": "-", "categoria": self.producto.categoria_id,
+            "talles": ["M"], "colores": ["Negro", "Blanco"], "precio_venta": "10", "precio_compra": "1",
+            "stock[Negro|M]": "3", "stock[Blanco|M]": "3", "visible": "1",
+            "orden_fotos": f"{c.pk},{a.pk},{b.pk}", "principal": str(c.pk),
+        }
+        resp = self.client.post(reverse("panel:producto_editar", args=[self.producto.pk]), datos)
+        self.assertEqual(resp.status_code, 302)
+        orden = list(self.producto.imagenes.order_by("orden").values_list("pk", flat=True))
+        self.assertEqual(orden, [c.pk, a.pk, b.pk])
+        resp = self.client.get(reverse("panel:producto_editar", args=[self.producto.pk]))
+        self.assertContains(resp, f'name="orden_fotos" data-orden-fotos value="{c.pk},{a.pk},{b.pk}"')
+
+    def test_borrar_talle_y_color_que_no_se_usan(self):
+        from aplications.catalog.models import Color, Talle
+        Talle.objects.create(nombre="xs")
+        Color.objects.create(nombre="gris", codigo_hex="#7a1f2b")
+        url = reverse("panel:opcion_eliminar")
+        self.assertTrue(self.client.post(url, {"tipo": "talle", "nombre": "xs"}).json()["ok"])
+        self.assertTrue(self.client.post(url, {"tipo": "color", "nombre": "gris"}).json()["ok"])
+        self.assertFalse(Talle.objects.filter(nombre="xs").exists())
+        self.assertFalse(Color.objects.filter(nombre="gris").exists())
+
+        resp = self.client.post(url, {"tipo": "color", "nombre": "Negro"}).json()
+        self.assertFalse(resp["ok"])
+        self.assertIn("Remera", resp["error"])
+        self.assertTrue(Color.objects.filter(nombre="Negro").exists())
+
+    def test_borrar_opciones_requiere_staff(self):
+        self.client.logout()
+        resp = self.client.post(reverse("panel:opcion_eliminar"), {"tipo": "talle", "nombre": "M"})
+        self.assertNotEqual(resp.status_code, 200)
+
+    def test_talle_nuevo_con_otras_mayusculas_no_se_duplica(self):
+        from aplications.catalog.models import Talle
+        self.client.post(reverse("panel:producto_editar", args=[self.producto.pk]), {
+            "nombre": "Remera", "descripcion": "-", "categoria": self.producto.categoria_id,
+            "talles": ["M"], "colores": ["Negro"], "talle_nuevo": "m", "precio_venta": "10",
+        })
+        self.assertEqual(Talle.objects.filter(nombre__iexact="m").count(), 1)

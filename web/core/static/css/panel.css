@@ -316,3 +316,17 @@
   .sg-row { grid-template-columns: 1fr; gap: 10px; }
   .sg-color small { margin-left: 6px; }
 }
+
+/* ---------- Borrar talles y colores de la lista ---------- */
+.opt .del { position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; border-radius: 50%; border: 0; background: #8a8a8a; color: #fff; display: grid; place-items: center; font-size: 11px; line-height: 1; padding: 0; cursor: pointer; opacity: 0; transition: opacity .15s, background .15s; }
+.opt:hover .del, .opt .del:focus-visible { opacity: 1; }
+.opt .del:hover { background: var(--red); }
+@media (hover: none) { .opt .del { opacity: .85; } }
+
+/* ---------- Ordenar fotos ---------- */
+.photos .ph[draggable=true] { cursor: grab; }
+.photos .ph.arrastrando { opacity: .4; outline: 2px dashed var(--red); outline-offset: 2px; }
+.ph .mv { position: absolute; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); color: #141414; display: grid; place-items: center; font-size: 14px; cursor: pointer; opacity: 0; transition: opacity .15s; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+.ph .mv.izq { left: 6px; } .ph .mv.der { right: 6px; }
+.ph:hover .mv, .ph .mv:focus-visible { opacity: 1; }
+@media (hover: none) { .ph .mv { opacity: .9; } }
