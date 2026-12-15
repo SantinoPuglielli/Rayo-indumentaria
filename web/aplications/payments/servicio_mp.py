@@ -120,7 +120,11 @@ def procesar_pago(payment_id):
             pedido.pk, MetodoPago.MERCADO_PAGO, monto=monto, referencia_externa=str(pago.get("id"))
         )
     else:
-        logger.info("Pago %s del pedido #%s en estado %s", payment_id, pedido.pk, status)
+        logger.warning(
+            "Pago %s del pedido #%s en estado %s (detalle: %s, titular: %s)",
+            payment_id, pedido.pk, status, pago.get("status_detail"),
+            ((pago.get("card") or {}).get("cardholder") or {}).get("name"),
+        )
     return pedido, status
 
 
