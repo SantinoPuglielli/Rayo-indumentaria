@@ -32,7 +32,7 @@
       {% if pedido.descuento %}<div class="sum-row"><span>Descuento transferencia</span><span style="color:#ff6a6f">-{{ pedido.descuento|ars }}</span></div>{% endif %}
       <div class="sum-row"><span>Envío</span><span>A coordinar</span></div>
       <div class="sum-total"><span>Total</span><span class="price">{{ pedido.total|ars }}</span></div>
-      <div class="sum-row" style="margin-top:18px;display:block"><span style="display:block;color:var(--muted);font-size:13px">Envío a</span><span style="color:#fff">{{ pedido.direccion }}</span></div>
+      <div class="sum-row" style="margin-top:18px;display:block"><span style="display:block;color:var(--muted);font-size:13px">Envío a</span><span style="color:#fff">{% if pedido.envio_nombre %}{{ pedido.envio_nombre }}{% if pedido.envio_dni %} · DNI {{ pedido.envio_dni }}{% endif %}<br>{% endif %}{{ pedido.direccion }}{% if pedido.envio_telefono %}<br>Tel: {{ pedido.envio_telefono }}{% endif %}</span></div>
       {% if pedido.numero_seguimiento %}<div class="sum-row" style="display:block"><span style="display:block;color:var(--muted);font-size:13px">Número de seguimiento</span><span style="color:#fff">{{ pedido.numero_seguimiento }}</span></div>{% endif %}
       <a class="btn btn-ghost btn-block" style="margin-top:18px" href="{% if user.is_staff and pedido.usuario_id != user.id %}{% url 'panel:pedido' pedido.pk %}{% else %}{% url 'accounts:mis_pedidos' %}{% endif %}"><i class="bi bi-arrow-left"></i> Volver</a>
     </aside>

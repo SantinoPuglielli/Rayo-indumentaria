@@ -58,6 +58,7 @@ class PerfilUsuario(models.Model):
     codigo_postal = models.CharField("Código postal", max_length=12, blank=True)
     indicaciones = models.CharField(max_length=200, blank=True)
     telefono = models.CharField(max_length=30, blank=True)
+    dni = models.CharField("DNI", max_length=12, blank=True)
     recibir_novedades = models.BooleanField(default=True)
     recibir_ofertas = models.BooleanField(default=True)
     rol = models.ForeignKey(Rol, on_delete=models.PROTECT, related_name="usuarios")

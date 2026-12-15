@@ -25,17 +25,16 @@
   {% endfor %}
 </div>
 <div class="cd-foot">
-  <form method="post" action="{% if mp_disponible %}{% url 'payments:crear_preferencia' %}{% else %}{% url 'payments:pago_transferencia' %}{% endif %}" data-checkout>
-    {% csrf_token %}
+  <form method="get" action="{% url 'payments:envio' %}" data-checkout>
     <div class="cd-methods">
-      <label class="cd-method"><input type="radio" name="metodo" value="mp" data-action="{% url 'payments:crear_preferencia' %}" data-total="{{ total|ars }}" {% if mp_disponible %}checked{% else %}disabled{% endif %}><span class="radio"></span><span class="logo-mp">MP</span><span class="mi"><b>Mercado Pago</b><small>{% if mp_disponible %}Tarjetas o dinero en cuenta{% else %}No disponible{% endif %}</small></span></label>
-      <label class="cd-method"><input type="radio" name="metodo" value="tr" data-action="{% url 'payments:pago_transferencia' %}" data-total="{{ total_transferencia|ars }}" {% if not mp_disponible %}checked{% endif %}><span class="radio"></span><span class="logo-tr"><i class="bi bi-bank"></i></span><span class="mi"><b>Transferencia</b><small>{% if descuento %}{{ descuento_transferencia }}% off{% else %}CBU al confirmar{% endif %}</small></span></label>
+      <label class="cd-method"><input type="radio" name="metodo" value="mp" data-action="{% url 'payments:envio' %}" data-total="{{ total|ars }}" {% if mp_disponible %}checked{% else %}disabled{% endif %}><span class="radio"></span><span class="logo-mp">MP</span><span class="mi"><b>Mercado Pago</b><small>{% if mp_disponible %}Tarjetas o dinero en cuenta{% else %}No disponible{% endif %}</small></span></label>
+      <label class="cd-method"><input type="radio" name="metodo" value="tr" data-action="{% url 'payments:envio' %}" data-total="{{ total_transferencia|ars }}" {% if not mp_disponible %}checked{% endif %}><span class="radio"></span><span class="logo-tr"><i class="bi bi-bank"></i></span><span class="mi"><b>Transferencia</b><small>{% if descuento %}{{ descuento_transferencia }}% off{% else %}CBU al confirmar{% endif %}</small></span></label>
     </div>
     <div class="cd-row"><span>Subtotal</span><span>{{ total|ars }}</span></div>
     {% if descuento %}<div class="cd-row" data-descuento-row {% if mp_disponible %}hidden{% endif %}><span>Descuento transferencia</span><span style="color:#ff6a6f">-{{ descuento|ars }}</span></div>{% endif %}
     <div class="cd-row"><span>Envío</span><span>A coordinar</span></div>
     <div class="cd-total"><span>Total</span><b data-total>{% if mp_disponible %}{{ total|ars }}{% else %}{{ total_transferencia|ars }}{% endif %}</b></div>
-    <button class="btn btn-red btn-block" type="submit" {% if hay_problemas_stock %}disabled{% endif %}>{% if user.is_authenticated %}Finalizar compra{% else %}Ingresar y finalizar{% endif %} <i class="bi bi-arrow-right"></i></button>
+    <button class="btn btn-red btn-block" type="submit" {% if hay_problemas_stock %}disabled{% endif %}>{% if user.is_authenticated %}Finalizar compra{% else %}Ingresar y continuar{% endif %} <i class="bi bi-arrow-right"></i></button>
   </form>
   <div class="cd-links"><a href="{% url 'cart:view' %}">Ver carrito completo</a><form method="post" action="{% url 'cart:clear' %}" data-cart-ajax data-confirm-msg="¿Vaciar el carrito?">{% csrf_token %}<button class="link" type="submit">Vaciar carrito</button></form></div>
 </div>

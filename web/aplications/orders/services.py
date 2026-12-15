@@ -16,6 +16,7 @@ from django.db.models import F
 from aplications.catalog.models import Producto, ProductoVariante
 from aplications.payments.models import MetodoPago, Pago
 
+from . import avisos
 from .models import Pedido, PedidoDetalle, PedidoEstado
 
 logger = logging.getLogger(__name__)
@@ -70,6 +71,9 @@ def crear_pedido_desde_carrito(usuario, cart, metodo_nombre, direccion):
     """
     Crea un Pedido "Pendiente de pago" con los productos del carrito.
 
+    `direccion` puede ser un texto o el dict de `envio.para_pedido()` (con
+    dirección, nombre, DNI y teléfono de quien recibe).
+
     Los precios se toman SIEMPRE de la base de datos (no de la sesión) y se
     verifica que haya stock suficiente. El stock se descuenta recién cuando
     el pago se confirma (ver `confirmar_pago`).
@@ -92,13 +96,15 @@ def crear_pedido_desde_carrito(usuario, cart, metodo_nombre, direccion):
         lineas.append((variante, cantidad))
 
     descuento = calcular_descuento(total, metodo_nombre)
+    envio = direccion if isinstance(direccion, dict) else {"direccion": direccion}
+    envio = {**envio, "direccion": envio.get("direccion") or "Sin dirección especificada"}
     pedido = Pedido.objects.create(
         usuario=usuario,
         estado=PedidoEstado.obtener(PedidoEstado.PENDIENTE_PAGO),
         total=total - descuento,
         descuento=descuento,
-        direccion=direccion or "Sin dirección especificada",
         metodo_pago=MetodoPago.obtener(metodo_nombre),
+        **envio,
     )
     PedidoDetalle.objects.bulk_create(
         PedidoDetalle(
@@ -166,6 +172,9 @@ def confirmar_pago(pedido_id, metodo_nombre, monto=None, referencia_externa=None
     pedido.save(update_fields=["estado", "metodo_pago"])
     _descontar_stock(pedido)
     logger.info("Pedido #%s pagado con %s (ref=%s)", pedido.pk, metodo.nombre, referencia_externa)
+    if metodo.nombre == MetodoPago.MERCADO_PAGO:
+        # Las transferencias las confirma el vendedor a mano: ahí no hace falta avisarle.
+        avisos.avisar_venta(pedido.pk)
     return pedido
 
 

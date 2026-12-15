@@ -36,12 +36,15 @@ def _sdk_falso(pago=None, preferencia=None):
 @override_settings(**MP_SETTINGS)
 class FlujoDeCompraTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user("cliente", "cliente@test.com", "Clave-segura-123")
-        PerfilUsuario.objects.create(
+        self.user = User.objects.create_user(
+            "cliente", "cliente@test.com", "Clave-segura-123", first_name="Ana", last_name="Pérez"
+        )
+        self.perfil = PerfilUsuario.objects.create(
             usuario=self.user,
             rol=Rol.objects.create(nombre="Cliente"),
             estado=UsuarioEstado.objects.create(nombre="Activo"),
-            direccion="Calle Falsa 123",
+            direccion="Calle Falsa 123", ciudad="Morón", provincia="Buenos Aires",
+            codigo_postal="1708", telefono="11 2345 6789", dni="30123456",
         )
         producto = Producto.objects.create(
             nombre="Remera", descripcion="-", categoria=Categoria.objects.create(nombre="Remeras")
@@ -220,3 +223,131 @@ class FlujoDeCompraTests(TestCase):
             resp = self.client.get(reverse("payments:retorno") + "?payment_id=999&status=approved")
         self.assertContains(resp, "Pago aprobado")
         self.assertNotIn("cart", self.client.session)
+
+
+    # ---------------- Datos de envío obligatorios ----------------
+    def _sin_datos_de_envio(self):
+        self.perfil.direccion = self.perfil.dni = ""
+        self.perfil.save()
+
+    def test_sin_datos_de_envio_no_se_puede_pagar(self):
+        self._sin_datos_de_envio()
+        self._agregar_al_carrito()
+        for url, metodo in (("payments:pago_transferencia", "tr"), ("payments:crear_preferencia", "mp")):
+            resp = self.client.post(reverse(url))
+            self.assertRedirects(resp, reverse("payments:envio") + f"?metodo={metodo}")
+        self.assertFalse(Pedido.objects.exists())
+
+    def test_carrito_lleva_al_paso_de_envio(self):
+        self._agregar_al_carrito()
+        resp = self.client.get(reverse("cart:view"))
+        self.assertContains(resp, f'action="{reverse("payments:envio")}"')
+        resp = self.client.get(reverse("payments:envio") + "?metodo=tr")
+        self.assertContains(resp, 'value="30123456"')
+        self.assertContains(resp, "<option selected>Buenos Aires</option>", html=True)
+
+    def test_envio_con_datos_incompletos_muestra_errores(self):
+        self._sin_datos_de_envio()
+        self._agregar_al_carrito()
+        resp = self.client.post(reverse("payments:envio"), {
+            "metodo": "tr", "nombre": "Ana", "apellido": "Pérez", "dni": "12",
+            "telefono": "11 2345 6789", "direccion": "", "ciudad": "Morón",
+            "provincia": "Narnia", "codigo_postal": "1708",
+        })
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Completá la calle y el número.")
+        self.assertContains(resp, "El DNI tiene que tener 7 u 8 números.")
+        self.assertContains(resp, "Elegí una provincia de la lista.")
+        self.assertFalse(Pedido.objects.exists())
+
+    def test_envio_valido_guarda_datos_y_crea_pedido(self):
+        self._sin_datos_de_envio()
+        self._agregar_al_carrito()
+        resp = self.client.post(reverse("payments:envio"), {
+            "metodo": "tr", "nombre": "Juan", "apellido": "Gómez", "dni": "28.456.789",
+            "telefono": "351 555-1234", "direccion": "San Martín 50", "ciudad": "Córdoba",
+            "provincia": "Córdoba", "codigo_postal": "x5000", "indicaciones": "Timbre 2",
+        })
+        pedido = Pedido.objects.get()
+        self.assertRedirects(resp, reverse("payments:transferencia_datos", args=[pedido.pk]))
+        self.assertEqual(pedido.envio_nombre, "Juan Gómez")
+        self.assertEqual(pedido.envio_dni, "28456789")
+        self.assertEqual(pedido.envio_telefono, "351 555-1234")
+        self.assertIn("San Martín 50, Córdoba, Córdoba (X5000)", pedido.direccion)
+        self.perfil.refresh_from_db()
+        self.assertEqual(self.perfil.dni, "28456789")
+        self.assertEqual(pedido.whatsapp, "5493515551234")
+
+    def test_envio_valido_con_mercadopago_va_al_checkout(self):
+        self._agregar_al_carrito()
+        datos = {"metodo": "mp", "nombre": "Ana", "apellido": "Pérez", "dni": "30123456",
+                 "telefono": "11 2345 6789", "direccion": "Calle Falsa 123", "ciudad": "Morón",
+                 "provincia": "Buenos Aires", "codigo_postal": "1708"}
+        with mock.patch("mercadopago.SDK", return_value=_sdk_falso()):
+            resp = self.client.post(reverse("payments:envio"), datos)
+        self.assertEqual(resp.status_code, 302)
+        self.assertTrue(resp["Location"].startswith("https://www.mercadopago.com.ar/"))
+        self.assertEqual(Pedido.objects.get().envio_dni, "30123456")
+
+
+AVISOS = dict(
+    RESEND_API_KEY="re_test", AVISO_VENTAS_EMAIL="duenio@test.com",
+    AVISO_WHATSAPP_TELEFONO="+5491100000000", AVISO_WHATSAPP_APIKEY="123",
+    AVISOS_EN_SEGUNDO_PLANO=False,
+)
+
+
+@override_settings(**MP_SETTINGS, **AVISOS)
+class AvisoDeVentaTests(FlujoDeCompraTests.__base__):
+    setUp = FlujoDeCompraTests.setUp
+    _agregar_al_carrito = FlujoDeCompraTests._agregar_al_carrito
+    _pago_aprobado = FlujoDeCompraTests._pago_aprobado
+
+    def _llamadas(self, urlopen):
+        return [c.args[0] for c in urlopen.call_args_list]
+
+    def test_venta_con_mercadopago_avisa_por_mail_y_whatsapp(self):
+        self._agregar_al_carrito(2)
+        with mock.patch("mercadopago.SDK", return_value=_sdk_falso()):
+            self.client.post(reverse("payments:crear_preferencia"))
+        pedido = Pedido.objects.get()
+
+        sdk = _sdk_falso(pago=self._pago_aprobado(pedido))
+        with mock.patch("mercadopago.SDK", return_value=sdk), \
+                mock.patch("urllib.request.urlopen") as urlopen, \
+                self.captureOnCommitCallbacks(execute=True):
+            urlopen.return_value.__enter__.return_value.status = 200
+            for _ in range(2):  # notificación repetida: se avisa una sola vez
+                self.client.post(reverse("payments:webhook") + "?data.id=999&type=payment")
+
+        mail, whatsapp = self._llamadas(urlopen)
+        self.assertEqual(mail.full_url, "https://api.resend.com/emails")
+        cuerpo = json.loads(mail.data)
+        self.assertEqual(cuerpo["to"], ["duenio@test.com"])
+        self.assertIn(f"Pedido #{pedido.pk}", cuerpo["subject"])
+        self.assertIn("PAGADO con Mercado Pago", cuerpo["text"])
+        self.assertIn("2 x Remera (Negro, talle M)", cuerpo["text"])
+        self.assertIn("DNI 30123456", cuerpo["text"])
+        self.assertIn("api.callmebot.com/whatsapp.php", whatsapp.full_url)
+        self.assertIn("apikey=123", whatsapp.full_url)
+
+    def test_pedido_por_transferencia_avisa_y_confirmarlo_no_vuelve_a_avisar(self):
+        self._agregar_al_carrito()
+        with mock.patch("urllib.request.urlopen") as urlopen, self.captureOnCommitCallbacks(execute=True):
+            urlopen.return_value.__enter__.return_value.status = 200
+            self.client.post(reverse("payments:pago_transferencia"))
+        mail = self._llamadas(urlopen)[0]
+        self.assertIn("falta confirmar el pago", json.loads(mail.data)["subject"])
+
+        from aplications.orders import services
+        with mock.patch("urllib.request.urlopen") as urlopen, self.captureOnCommitCallbacks(execute=True):
+            services.confirmar_pago(Pedido.objects.get().pk, MetodoPago.TRANSFERENCIA)
+        urlopen.assert_not_called()
+
+    def test_si_falla_el_aviso_la_compra_sigue(self):
+        self._agregar_al_carrito()
+        with mock.patch("urllib.request.urlopen", side_effect=OSError("sin red")), \
+                self.captureOnCommitCallbacks(execute=True):
+            resp = self.client.post(reverse("payments:pago_transferencia"))
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(Pedido.objects.count(), 1)

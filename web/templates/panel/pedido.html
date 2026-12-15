@@ -46,10 +46,16 @@
       <div class="kv" style="margin-top:14px">
         <div><span>Nombre</span><b>{{ p.usuario.get_full_name|default:p.usuario.username }}</b></div>
         <div><span>Email</span><b><a href="mailto:{{ p.usuario.email }}">{{ p.usuario.email }}</a></b></div>
-        {% if perfil.telefono %}<div><span>Teléfono</span><b>{{ perfil.telefono }}</b></div>{% endif %}
-        <div><span>Envío a</span><b>{{ p.direccion }}</b></div>
+        {% if p.telefono_contacto %}<div><span>Teléfono</span><b>{{ p.telefono_contacto }}</b></div>{% endif %}
       </div>
-      {% if perfil.telefono %}<a class="btn btn-line btn-block" style="margin-top:16px" href="https://wa.me/{{ perfil.telefono|cut:' '|cut:'+'|cut:'-' }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Escribirle por WhatsApp</a>{% endif %}
+    </div>
+    <div class="box-w" style="margin-bottom:16px"><h3>Envío</h3>
+      <div class="kv" style="margin-top:14px">
+        {% if p.envio_nombre %}<div><span>Recibe</span><b>{{ p.envio_nombre }}</b></div>{% endif %}
+        {% if p.envio_dni %}<div><span>DNI</span><b>{{ p.envio_dni }}</b></div>{% endif %}
+        <div><span>Dirección</span><b>{{ p.direccion }}</b></div>
+      </div>
+      {% if p.whatsapp %}<a class="btn btn-line btn-block" style="margin-top:16px" href="https://wa.me/{{ p.whatsapp }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Escribirle por WhatsApp</a>{% endif %}
     </div>
   </div>
 </div>

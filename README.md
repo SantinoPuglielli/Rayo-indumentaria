@@ -178,7 +178,10 @@ Con el botón *Simular notificación* podés probarlo.
    Webhooks, configurá la URL y el `MP_WEBHOOK_SECRET` de producción.
 
 ### Cómo funciona el flujo
-1. El cliente toca *Pagar con Mercado Pago*: se crea un pedido **Pendiente de pago** con los
+0. Antes de pagar, el cliente pasa por **Datos de envío** (`/pago/envio/`). Ahí tiene que
+   completar nombre, apellido, DNI, teléfono, dirección, ciudad, provincia y código postal.
+   Sin esos datos no se puede crear el pedido. Quedan guardados en su perfil y en el pedido.
+1. El cliente toca *Ir a pagar con Mercado Pago*: se crea un pedido **Pendiente de pago** con los
    precios de la base de datos y se lo redirige al checkout.
 2. Mercado Pago avisa al webhook y el cliente vuelve a `/pago/retorno/`. En ambos casos el
    sistema **consulta el pago real a la API de Mercado Pago**, verifica el monto y la moneda,
@@ -197,6 +200,21 @@ stock vuelve.
 Con `DESCUENTO_TRANSFERENCIA=10` el cliente paga 10% menos eligiendo transferencia; el
 descuento se muestra en el carrito, en la ficha del producto y queda guardado en el pedido.
 
+### Aviso de cada venta (mail y WhatsApp)
+Cada vez que se paga un pedido con Mercado Pago, o que alguien elige transferencia, te llega
+un aviso con los productos, el total y los datos de envío. Los dos canales son gratis y
+opcionales; se usa el que esté configurado:
+
+- **Mail (Resend)**: creá una cuenta en resend.com **con el mail donde querés recibir los
+  avisos**, generá una API key y cargá en Render `RESEND_API_KEY` y `AVISO_VENTAS_EMAIL`.
+  Sin dominio propio, Resend sólo deja mandar al mail de la cuenta, que es justo lo que hace falta.
+  Se usa la API de Resend porque el plan gratis de Render bloquea el envío de mails por SMTP.
+- **WhatsApp (CallMeBot)**: seguí los pasos de callmebot.com (agendar su número y mandarle
+  el mensaje de autorización) y cargá `AVISO_WHATSAPP_TELEFONO` (ej. `+5491123456789`) y
+  `AVISO_WHATSAPP_APIKEY`. Es un servicio gratuito no oficial: usalo junto con el mail.
+
+Si un aviso falla, la compra sigue igual; el error queda en los logs de Render.
+
 ---
 
 ## 4. Variables de entorno
@@ -211,6 +229,8 @@ Todas están documentadas en [`web/.env.example`](web/.env.example). Las princip
 | `CLOUDINARY_URL` | recomendada | Si falta, las imágenes se guardan en el disco del servidor |
 | `MP_ACCESS_TOKEN` | para Mercado Pago | Sin ella, el botón muestra que el pago no está disponible |
 | `MP_WEBHOOK_SECRET` | recomendada | Valida la firma de los avisos de Mercado Pago |
+| `RESEND_API_KEY`, `AVISO_VENTAS_EMAIL` | no | Aviso de cada venta por mail (ver sección 3) |
+| `AVISO_WHATSAPP_TELEFONO`, `AVISO_WHATSAPP_APIKEY` | no | Aviso de cada venta por WhatsApp (ver sección 3) |
 | `SITE_URL` | no en Render | URL pública, sin `/` final |
 | `DESCUENTO_TRANSFERENCIA` | no | % de descuento pagando por transferencia (0 = sin descuento) |
 | `TIENDA_WHATSAPP`, `TIENDA_INSTAGRAM`, `TIENDA_EMAIL`, `TIENDA_DIRECCION`, `TIENDA_HORARIOS`, `TIENDA_DESDE` | no | Contacto que se muestra en el footer y en *Nosotros* |

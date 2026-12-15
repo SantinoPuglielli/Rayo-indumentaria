@@ -16,11 +16,16 @@ from aplications.orders.models import Pedido
 
 
 def _usuario(username, staff=False):
-    user = User.objects.create_user(username, f"{username}@test.com", "Clave-segura-123", is_staff=staff)
+    user = User.objects.create_user(
+        username, f"{username}@test.com", "Clave-segura-123", is_staff=staff, first_name="Ana", last_name="Pérez"
+    )
     PerfilUsuario.objects.create(
         usuario=user,
         rol=Rol.objects.get_or_create(nombre="Administrador" if staff else "Cliente")[0],
         estado=UsuarioEstado.objects.get_or_create(nombre="Activo")[0],
+        # Datos de envío completos (son obligatorios para comprar).
+        direccion="Calle Falsa 123", ciudad="Morón", provincia="Buenos Aires",
+        codigo_postal="1708", telefono="11 2345 6789", dni="30123456",
     )
     return user
 

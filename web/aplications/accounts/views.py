@@ -175,7 +175,8 @@ def perfil_view(request):
             user.email = nuevo_email
             user.save()
             perfil.telefono = (request.POST.get("telefono") or "").strip()[:30]
-            perfil.save(update_fields=["telefono"])
+            perfil.dni = "".join(c for c in (request.POST.get("dni") or "") if c.isdigit())[:12]
+            perfil.save(update_fields=["telefono", "dni"])
             messages.success(request, "Guardamos tus datos personales.")
 
         elif accion == "direccion":

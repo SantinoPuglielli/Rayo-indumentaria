@@ -239,6 +239,15 @@ MERCADOPAGO_WEBHOOK_SECRET = env("MP_WEBHOOK_SECRET", default="")
 MERCADOPAGO_STATEMENT_DESCRIPTOR = env("MP_STATEMENT_DESCRIPTOR", default="RAYO INDUMENTARIA")
 
 # -----------------------------------------------------------
+# Aviso de cada venta al vendedor (ver aplications/orders/avisos.py)
+# -----------------------------------------------------------
+RESEND_API_KEY = env("RESEND_API_KEY", default="").strip()
+AVISO_VENTAS_EMAIL = env("AVISO_VENTAS_EMAIL", default="").strip()
+AVISO_EMAIL_REMITENTE = env("AVISO_EMAIL_REMITENTE", default="Rayo Indumentaria <onboarding@resend.dev>")
+AVISO_WHATSAPP_TELEFONO = env("AVISO_WHATSAPP_TELEFONO", default="").replace(" ", "").strip()
+AVISO_WHATSAPP_APIKEY = env("AVISO_WHATSAPP_APIKEY", default="").strip()
+
+# -----------------------------------------------------------
 # Transferencia bancaria (datos que se muestran al cliente)
 # -----------------------------------------------------------
 TRANSFERENCIA = {

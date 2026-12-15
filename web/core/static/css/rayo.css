@@ -807,3 +807,15 @@ body.menu-open .drawer { display: block; position: fixed; inset: 0; z-index: 50;
 .drawer nav a.sale { color: var(--red-2); }
 .drawer nav a i { font-size: 18px; color: var(--muted); }
 .drawer .sheet-foot { margin-top: auto; display: grid; gap: 10px; }
+
+/* ---------- Datos de envío (paso previo al pago) ---------- */
+.input.bad { border-color: #ff6a6f; }
+.env-items { display: grid; gap: 14px; padding-bottom: 18px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
+.env-item { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; }
+.env-item .th { position: relative; width: 56px; height: 64px; border-radius: 10px; background: var(--surface); }
+.env-item .th img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
+.env-item .th em { position: absolute; top: -7px; right: -7px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--red); color: #fff; font-style: normal; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+.env-item .nm { display: grid; gap: 2px; min-width: 0; }
+.env-item .nm b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.env-item .nm small { font-size: 12px; color: var(--muted); }
+.env-item .pr { font-size: 14px; font-weight: 600; }

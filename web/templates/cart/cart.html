@@ -9,7 +9,7 @@
   {% if cart %}
   <div class="cart">
     <div>
-      <div class="info-bar"><i class="bi bi-truck"></i><div><b style="color:#fff">Enviamos a todo el país.</b> Después de la compra te contactamos para coordinar el envío.</div></div>
+      <div class="info-bar"><i class="bi bi-truck"></i><div><b style="color:#fff">Enviamos a todo el país.</b> En el siguiente paso cargás tus datos de envío.</div></div>
       {% for item in cart %}
       <div class="line">
         <a class="th" href="{% url 'catalog:detail' item.producto.pk %}">{% if item.image %}<img src="{{ item.image }}" alt="{{ item.producto.nombre }} {{ item.variante.color }}">{% else %}<img src="{% static 'img/placeholder.png' %}" alt="" style="object-fit:contain;padding:14px">{% endif %}</a>
@@ -42,13 +42,12 @@
       {% if descuento %}<div class="sum-row" data-descuento-row><span>Descuento transferencia ({{ descuento_transferencia }}%)</span><span style="color:#ff6a6f">-{{ descuento|ars }}</span></div>{% endif %}
       <div class="sum-total"><span>Total</span><span class="price" data-total>{% if mp_disponible %}{{ total|ars }}{% else %}{{ total_transferencia|ars }}{% endif %}</span></div>
 
-      <form method="post" action="{% if mp_disponible %}{% url 'payments:crear_preferencia' %}{% else %}{% url 'payments:pago_transferencia' %}{% endif %}" data-checkout>
-        {% csrf_token %}
+      <form method="get" action="{% url 'payments:envio' %}" data-checkout>
         <div class="methods">
-          <label class="method"><input type="radio" name="metodo" value="mp" data-action="{% url 'payments:crear_preferencia' %}" data-total="{{ total|ars }}" {% if mp_disponible %}checked{% else %}disabled{% endif %}><span class="radio"></span><span class="logo-mp">MP</span><div class="mi"><b>Mercado Pago</b><span>{% if mp_disponible %}Tarjetas de crédito, débito o dinero en cuenta{% else %}No disponible en este momento{% endif %}</span></div></label>
-          <label class="method"><input type="radio" name="metodo" value="tr" data-action="{% url 'payments:pago_transferencia' %}" data-total="{{ total_transferencia|ars }}" {% if not mp_disponible %}checked{% endif %}><span class="radio"></span><span class="logo-tr"><i class="bi bi-bank"></i></span><div class="mi"><b>Transferencia bancaria</b><span>{% if descuento %}{{ descuento_transferencia }}% off · {% endif %}te mostramos el CBU al confirmar</span></div></label>
+          <label class="method"><input type="radio" name="metodo" value="mp" data-action="{% url 'payments:envio' %}" data-total="{{ total|ars }}" {% if mp_disponible %}checked{% else %}disabled{% endif %}><span class="radio"></span><span class="logo-mp">MP</span><div class="mi"><b>Mercado Pago</b><span>{% if mp_disponible %}Tarjetas de crédito, débito o dinero en cuenta{% else %}No disponible en este momento{% endif %}</span></div></label>
+          <label class="method"><input type="radio" name="metodo" value="tr" data-action="{% url 'payments:envio' %}" data-total="{{ total_transferencia|ars }}" {% if not mp_disponible %}checked{% endif %}><span class="radio"></span><span class="logo-tr"><i class="bi bi-bank"></i></span><div class="mi"><b>Transferencia bancaria</b><span>{% if descuento %}{{ descuento_transferencia }}% off · {% endif %}te mostramos el CBU al confirmar</span></div></label>
         </div>
-        <button class="btn btn-red btn-block" type="submit" {% if hay_problemas_stock %}disabled{% endif %}>{% if user.is_authenticated %}Confirmar pedido{% else %}Ingresar y confirmar{% endif %} <i class="bi bi-arrow-right"></i></button>
+        <button class="btn btn-red btn-block" type="submit" {% if hay_problemas_stock %}disabled{% endif %}>{% if user.is_authenticated %}Continuar{% else %}Ingresar y continuar{% endif %} <i class="bi bi-arrow-right"></i></button>
       </form>
       {% if not user.is_authenticated %}<p class="muted" style="font-size:13px;text-align:center;margin-top:12px">Para comprar necesitás una cuenta. Te pedimos que ingreses y volvés acá.</p>{% endif %}
       <div class="trust"><span><i class="bi bi-lock"></i> Pago seguro</span><span><i class="bi bi-arrow-repeat"></i> Cambios simples</span></div>

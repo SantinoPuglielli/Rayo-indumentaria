@@ -1,0 +1,94 @@
+{% extends 'core/base.html' %}
+{% load static rayo %}
+{% block title %}Datos de envío{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head"><div class="crumbs"><a href="{% url 'home' %}">Inicio</a> <i class="bi bi-chevron-right"></i> <a href="{% url 'cart:view' %}">Carrito</a> <i class="bi bi-chevron-right"></i> <span style="color:#fff">Datos de envío</span></div>
+    <h1>Datos de envío</h1></div>
+
+  <form class="cart" method="post" action="{% url 'payments:envio' %}" data-envio novalidate>
+    {% csrf_token %}
+    <div>
+      <div class="info-bar"><i class="bi bi-truck"></i><div><b style="color:#fff">Completá todos los datos para poder pagar.</b> Los usamos para despachar tu pedido y quedan guardados para tu próxima compra.</div></div>
+
+      <div class="panel">
+        <div class="panel-head"><div><h3>¿Quién recibe?</h3><p>Tiene que coincidir con el DNI de quien retira o recibe el paquete.</p></div></div>
+        <div class="form-grid">
+          <div class="field"><label for="e_nombre">Nombre</label><input class="input{% if errores.nombre %} bad{% endif %}" id="e_nombre" name="nombre" value="{{ datos.nombre }}" autocomplete="given-name" required maxlength="150">{% if errores.nombre %}<span class="err">{{ errores.nombre }}</span>{% endif %}</div>
+          <div class="field"><label for="e_apellido">Apellido</label><input class="input{% if errores.apellido %} bad{% endif %}" id="e_apellido" name="apellido" value="{{ datos.apellido }}" autocomplete="family-name" required maxlength="150">{% if errores.apellido %}<span class="err">{{ errores.apellido }}</span>{% endif %}</div>
+          <div class="field"><label for="e_dni">DNI</label><input class="input{% if errores.dni %} bad{% endif %}" id="e_dni" name="dni" value="{{ datos.dni }}" inputmode="numeric" required maxlength="12" placeholder="Sin puntos">{% if errores.dni %}<span class="err">{{ errores.dni }}</span>{% endif %}</div>
+          <div class="field"><label for="e_tel">Teléfono</label><input class="input{% if errores.telefono %} bad{% endif %}" id="e_tel" name="telefono" value="{{ datos.telefono }}" type="tel" autocomplete="tel" required maxlength="30" placeholder="Ej: 11 2345 6789">{% if errores.telefono %}<span class="err">{{ errores.telefono }}</span>{% endif %}</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><div><h3>¿A dónde lo mandamos?</h3><p>Enviamos a todo el país. El costo del envío se coordina después de la compra.</p></div></div>
+        <div class="form-grid">
+          <div class="field full"><label for="e_dir">Calle, número, piso y depto.</label><input class="input{% if errores.direccion %} bad{% endif %}" id="e_dir" name="direccion" value="{{ datos.direccion }}" autocomplete="street-address" required maxlength="255" placeholder="Ej: Av. Corrientes 1234, 5° B">{% if errores.direccion %}<span class="err">{{ errores.direccion }}</span>{% endif %}</div>
+          <div class="field"><label for="e_ciudad">Ciudad o localidad</label><input class="input{% if errores.ciudad %} bad{% endif %}" id="e_ciudad" name="ciudad" value="{{ datos.ciudad }}" autocomplete="address-level2" required maxlength="100">{% if errores.ciudad %}<span class="err">{{ errores.ciudad }}</span>{% endif %}</div>
+          <div class="field"><label for="e_prov">Provincia</label>
+            <select class="input{% if errores.provincia %} bad{% endif %}" id="e_prov" name="provincia" autocomplete="address-level1" required>
+              <option value="">Elegí una provincia</option>
+              {% for p in provincias %}<option{% if p == datos.provincia %} selected{% endif %}>{{ p }}</option>{% endfor %}
+            </select>{% if errores.provincia %}<span class="err">{{ errores.provincia }}</span>{% endif %}</div>
+          <div class="field"><label for="e_cp">Código postal</label><input class="input{% if errores.codigo_postal %} bad{% endif %}" id="e_cp" name="codigo_postal" value="{{ datos.codigo_postal }}" autocomplete="postal-code" required maxlength="12" placeholder="Ej: 1406">{% if errores.codigo_postal %}<span class="err">{{ errores.codigo_postal }}</span>{% endif %}</div>
+          <div class="field"><label for="e_ind">Indicaciones <small>(opcional)</small></label><input class="input" id="e_ind" name="indicaciones" value="{{ datos.indicaciones }}" maxlength="200" placeholder="Timbre, entre calles, horario…"></div>
+        </div>
+      </div>
+      <a href="{% url 'cart:view' %}" style="display:inline-flex;gap:8px;color:var(--muted-2);font-weight:600;font-size:14px;margin-bottom:30px"><i class="bi bi-arrow-left"></i> Volver al carrito</a>
+    </div>
+
+    <aside class="summary">
+      <h3>Tu pedido</h3>
+      <div class="env-items">
+        {% for item in cart %}
+        <div class="env-item">
+          <span class="th">{% if item.image %}<img src="{{ item.image }}" alt="">{% else %}<img src="{% static 'img/placeholder.png' %}" alt="" style="object-fit:contain;padding:8px">{% endif %}<em>{{ item.qty }}</em></span>
+          <span class="nm"><b>{{ item.producto.nombre }}</b><small>{{ item.variante.color }} · Talle {{ item.variante.talle }}</small></span>
+          <span class="pr">{{ item.subtotal|ars }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="sum-row"><span>Subtotal</span><span>{{ total|ars }}</span></div>
+      <div class="sum-row"><span>Envío</span><span>A coordinar</span></div>
+      {% if descuento %}<div class="sum-row" data-descuento-row><span>Descuento transferencia ({{ descuento_transferencia }}%)</span><span style="color:#ff6a6f">-{{ descuento|ars }}</span></div>{% endif %}
+      <div class="sum-total"><span>Total</span><span class="price" data-total>{% if metodo == 'mp' %}{{ total|ars }}{% else %}{{ total_transferencia|ars }}{% endif %}</span></div>
+
+      <div class="methods">
+        <label class="method"><input type="radio" name="metodo" value="mp" data-total="{{ total|ars }}" data-texto="Ir a pagar con Mercado Pago" {% if metodo == 'mp' and mp_disponible %}checked{% endif %} {% if not mp_disponible %}disabled{% endif %}><span class="radio"></span><span class="logo-mp">MP</span><div class="mi"><b>Mercado Pago</b><span>{% if mp_disponible %}Tarjetas de crédito, débito o dinero en cuenta{% else %}No disponible en este momento{% endif %}</span></div></label>
+        <label class="method"><input type="radio" name="metodo" value="tr" data-total="{{ total_transferencia|ars }}" data-texto="Confirmar pedido" {% if metodo == 'tr' or not mp_disponible %}checked{% endif %}><span class="radio"></span><span class="logo-tr"><i class="bi bi-bank"></i></span><div class="mi"><b>Transferencia bancaria</b><span>{% if descuento %}{{ descuento_transferencia }}% off · {% endif %}te mostramos el CBU al confirmar</span></div></label>
+      </div>
+      <button class="btn btn-red btn-block" type="submit" data-boton {% if hay_problemas_stock %}disabled{% endif %}><span>{% if metodo == 'mp' and mp_disponible %}Ir a pagar con Mercado Pago{% else %}Confirmar pedido{% endif %}</span> <i class="bi bi-arrow-right"></i></button>
+      {% if hay_problemas_stock %}<p class="muted" style="font-size:13px;text-align:center;margin-top:12px">Hay productos sin stock suficiente. <a href="{% url 'cart:view' %}" style="text-decoration:underline">Revisá tu carrito</a>.</p>{% endif %}
+      <div class="trust"><span><i class="bi bi-lock"></i> Pago seguro</span><span><i class="bi bi-truck"></i> Envíos a todo el país</span></div>
+    </aside>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  (function () {
+    const form = document.querySelector('[data-envio]');
+    if (!form) return;
+    const row = document.querySelector('main [data-descuento-row]');
+    const boton = form.querySelector('[data-boton] span');
+    const sync = () => {
+      const r = form.querySelector('input[name=metodo]:checked');
+      if (!r) return;
+      document.querySelector('main [data-total]').textContent = r.dataset.total;
+      boton.textContent = r.dataset.texto;
+      if (row) row.hidden = r.value !== 'tr';
+    };
+    form.querySelectorAll('input[name=metodo]').forEach(r => r.addEventListener('change', sync));
+    sync();
+    // Al tocar un campo marcado en rojo, se saca la marca.
+    form.querySelectorAll('.input.bad').forEach(i => i.addEventListener('input', () => {
+      i.classList.remove('bad');
+      const err = i.parentElement.querySelector('.err');
+      if (err) err.remove();
+    }));
+    // Evita pedidos duplicados por doble clic.
+    form.addEventListener('submit', () => { const b = form.querySelector('[data-boton]'); setTimeout(() => b.disabled = true, 0); });
+  })();
+</script>
+{% endblock %}

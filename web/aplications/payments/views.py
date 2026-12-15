@@ -6,11 +6,13 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from aplications.accounts.models import PerfilUsuario
-from aplications.orders import services
+from aplications.cart.views import _contexto_carrito
+from aplications.orders import avisos, envio, services
 from aplications.orders.models import Pedido, PedidoEstado
 
 from . import servicio_mp
@@ -21,9 +23,58 @@ logger = logging.getLogger(__name__)
 SESION_PEDIDO_MP = "pedido_mp_pendiente"
 
 
-def _direccion(user):
+def _perfil(user):
     perfil = PerfilUsuario.objects.filter(usuario=user).first()
-    return perfil.direccion_completa if perfil else ""
+    if perfil is None:
+        from aplications.accounts.views import _obtener_perfil
+        perfil = _obtener_perfil(user)
+    return perfil
+
+
+def _datos_envio(user):
+    """Datos de envío para el pedido, o None si el cliente todavía no los completó."""
+    perfil = _perfil(user)
+    if not envio.completos(user, perfil):
+        return None
+    return envio.para_pedido(user, perfil)
+
+
+def _pedir_datos_envio(request, metodo):
+    messages.info(request, "Antes de pagar, completá tus datos para el envío.")
+    return redirect(f"{reverse('payments:envio')}?metodo={metodo}")
+
+
+# ===============================================================
+# Paso previo al pago: datos de envío (obligatorios)
+# ===============================================================
+@login_required
+def datos_envio(request):
+    perfil = _perfil(request.user)
+    metodo = request.POST.get("metodo") or request.GET.get("metodo") or ""
+    contexto_carrito = _contexto_carrito(request)
+    if not contexto_carrito["cart"]:
+        messages.error(request, "Tu carrito está vacío.")
+        return redirect("cart:view")
+    if metodo not in ("mp", "tr"):
+        metodo = "mp" if contexto_carrito["mp_disponible"] else "tr"
+
+    datos, errores = envio.datos_actuales(request.user, perfil), {}
+    if request.method == "POST":
+        datos, errores = envio.validar(request.POST)
+        if not errores:
+            envio.guardar(request.user, perfil, datos)
+            if metodo == "mp":
+                return _iniciar_mercadopago(request)
+            return _iniciar_transferencia(request)
+        messages.error(request, "Revisá los datos marcados en rojo.")
+
+    return render(request, "payments/envio.html", {
+        **contexto_carrito,
+        "datos": datos,
+        "errores": errores,
+        "metodo": metodo,
+        "provincias": envio.PROVINCIAS,
+    })
 
 
 def _vaciar_carrito(request):
@@ -38,15 +89,23 @@ def _vaciar_carrito(request):
 @require_POST
 def pago_transferencia(request):
     """Crea el pedido a partir del carrito y muestra los datos de transferencia."""
+    return _iniciar_transferencia(request)
+
+
+def _iniciar_transferencia(request):
+    datos = _datos_envio(request.user)
+    if datos is None:
+        return _pedir_datos_envio(request, "tr")
     try:
         pedido = services.crear_pedido_desde_carrito(
-            request.user, request.session.get("cart"), MetodoPago.TRANSFERENCIA, _direccion(request.user)
+            request.user, request.session.get("cart"), MetodoPago.TRANSFERENCIA, datos
         )
     except services.CarritoInvalido as e:
         messages.error(request, str(e))
         return redirect("cart:view")
 
     _vaciar_carrito(request)
+    avisos.avisar_venta(pedido.pk)
     # Redirigimos (patrón POST/Redirect/GET) para que recargar la página no
     # cree pedidos duplicados.
     return redirect("payments:transferencia_datos", pedido_id=pedido.pk)
@@ -67,9 +126,16 @@ def transferencia_datos(request, pedido_id):
 @login_required
 @require_POST
 def crear_preferencia(request):
+    return _iniciar_mercadopago(request)
+
+
+def _iniciar_mercadopago(request):
     if not servicio_mp.esta_configurado():
         messages.error(request, "El pago con Mercado Pago no está disponible en este momento.")
         return redirect("cart:view")
+    datos = _datos_envio(request.user)
+    if datos is None:
+        return _pedir_datos_envio(request, "mp")
 
     # Si el cliente vuelve a intentar, cancelamos el pedido anterior que quedó
     # sin pagar (si después se aprueba igual, el webhook lo marca como pagado).
@@ -83,7 +149,7 @@ def crear_preferencia(request):
 
     try:
         pedido = services.crear_pedido_desde_carrito(
-            request.user, request.session.get("cart"), MetodoPago.MERCADO_PAGO, _direccion(request.user)
+            request.user, request.session.get("cart"), MetodoPago.MERCADO_PAGO, datos
         )
     except services.CarritoInvalido as e:
         messages.error(request, str(e))

@@ -15,7 +15,8 @@
     <div class="field"><label for="f_nombre">Nombre</label><input class="input" id="f_nombre" name="nombre" value="{{ user.first_name }}" autocomplete="given-name" required></div>
     <div class="field"><label for="f_apellido">Apellido</label><input class="input" id="f_apellido" name="apellido" value="{{ user.last_name }}" autocomplete="family-name"></div>
     <div class="field"><label for="f_email">Email</label><input class="input" id="f_email" type="email" name="email" value="{{ user.email }}" autocomplete="email" required></div>
-    <div class="field"><label for="f_tel">Teléfono <small>(opcional)</small></label><input class="input" id="f_tel" name="telefono" value="{{ perfil.telefono }}" autocomplete="tel" placeholder="+54 9 11 ..."></div>
+    <div class="field"><label for="f_tel">Teléfono</label><input class="input" id="f_tel" name="telefono" value="{{ perfil.telefono }}" type="tel" autocomplete="tel" placeholder="Ej: 11 2345 6789"></div>
+    <div class="field"><label for="f_dni">DNI</label><input class="input" id="f_dni" name="dni" value="{{ perfil.dni }}" inputmode="numeric" maxlength="12" placeholder="Sin puntos"></div>
   </div>
   <div class="panel-foot"><button class="btn btn-red btn-sm" type="submit">Guardar cambios</button></div>
 </form>

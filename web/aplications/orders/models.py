@@ -54,6 +54,10 @@ class Pedido(models.Model):
     estado = models.ForeignKey("PedidoEstado", on_delete=models.PROTECT, related_name="pedidos")
     total = models.DecimalField(max_digits=12, decimal_places=2)
     direccion = models.CharField(max_length=255)
+    # Datos de envío que el cliente confirma antes de pagar.
+    envio_nombre = models.CharField("Recibe", max_length=150, blank=True)
+    envio_dni = models.CharField("DNI de quien recibe", max_length=12, blank=True)
+    envio_telefono = models.CharField("Teléfono de contacto", max_length=30, blank=True)
     numero_factura = models.CharField(max_length=50, unique=True, null=True, blank=True)
     metodo_pago = models.ForeignKey(
         "payments.MetodoPago",
@@ -90,6 +94,24 @@ class Pedido(models.Model):
         return self.estado.tipo in (PedidoEstado.TIPO_EN_CURSO, PedidoEstado.TIPO_FINALIZADO)
 
     PASOS = ["Pagado", "Preparando", "Enviado", "Entregado"]
+
+    @property
+    def telefono_contacto(self):
+        if self.envio_telefono:
+            return self.envio_telefono
+        perfil = getattr(self.usuario, "perfil", None)
+        return perfil.telefono if perfil else ""
+
+    @property
+    def whatsapp(self):
+        """Número para un link wa.me (formato internacional, Argentina por defecto)."""
+        import re
+        digitos = re.sub(r"\D", "", self.telefono_contacto or "")
+        if not digitos:
+            return ""
+        if digitos.startswith("54"):
+            return digitos
+        return "549" + digitos.lstrip("0")
 
     @property
     def subtotal(self):

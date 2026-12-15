@@ -24,6 +24,15 @@ services:
         sync: false
       - key: MP_WEBHOOK_SECRET
         sync: false
+      # Aviso de cada venta (opcionales): mail con Resend y WhatsApp con CallMeBot
+      - key: RESEND_API_KEY
+        sync: false
+      - key: AVISO_VENTAS_EMAIL
+        sync: false
+      - key: AVISO_WHATSAPP_TELEFONO
+        sync: false
+      - key: AVISO_WHATSAPP_APIKEY
+        sync: false
       - key: DJANGO_SUPERUSER_USERNAME
         value: admin
       - key: DJANGO_SUPERUSER_EMAIL
