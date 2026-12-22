@@ -1,22 +1,21 @@
 from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path, re_path
-from django.views.static import serve
-
 from django.views.generic import RedirectView
+from django.views.static import serve
 
 urlpatterns = [
     # Admin técnico de Django (dirección configurable con ADMIN_URL)
     path(settings.ADMIN_URL, admin.site.urls),
     # Panel de administración de la tienda
-    path("panel/", include("aplications.panel.urls")),
-    path("reports/", include("aplications.reports.urls")),
+    path("panel/", include("apps.panel.urls")),
+    path("reports/", include("apps.reports.urls")),
     path("", include("core.urls")),
-    path("catalog/", include("aplications.catalog.urls")),
-    path("cart/", include("aplications.cart.urls")),
-    path("pago/", include("aplications.payments.urls", namespace="payments")),
-    path("orders/", include("aplications.orders.urls")),
-    path("accounts/", include("aplications.accounts.urls")),
+    path("catalog/", include("apps.catalog.urls")),
+    path("cart/", include("apps.cart.urls")),
+    path("pago/", include("apps.payments.urls", namespace="payments")),
+    path("orders/", include("apps.orders.urls")),
+    path("accounts/", include("apps.accounts.urls")),
     path("registros/", RedirectView.as_view(pattern_name="panel:registros", permanent=False)),
 ]
 

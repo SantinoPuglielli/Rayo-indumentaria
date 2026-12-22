@@ -13,7 +13,12 @@ Uso:
 from decimal import Decimal
 from pathlib import Path
 
-from aplications.catalog.models import (
+from django.conf import settings
+from django.core.files import File
+from django.core.management.base import BaseCommand
+from django.db import transaction
+
+from apps.catalog.models import (
     Categoria,
     Color,
     Producto,
@@ -21,48 +26,100 @@ from aplications.catalog.models import (
     ProductoVariante,
     Talle,
 )
-from django.conf import settings
-from django.core.files import File
-from django.core.management.base import BaseCommand
-from django.db import transaction
-
 from core.models import CarouselSlide
 
 IMAGENES = Path(settings.BASE_DIR) / "demo" / "imagenes"
 
 COLORES = {
-    "Negro": "#111111", "Blanco": "#F5F5F5", "Azul": "#1F3A93", "Beige": "#D8C3A5",
-    "Marrón": "#6F4E37", "Verde militar": "#4B5320", "Rojo": "#B51F24",
-    "Verde": "#2E8B57", "Amarillo": "#F2C94C",
+    "Negro": "#111111",
+    "Blanco": "#F5F5F5",
+    "Azul": "#1F3A93",
+    "Beige": "#D8C3A5",
+    "Marrón": "#6F4E37",
+    "Verde militar": "#4B5320",
+    "Rojo": "#B51F24",
+    "Verde": "#2E8B57",
+    "Amarillo": "#F2C94C",
 }
 TALLES_ROPA = ["S", "M", "L", "XL"]
 
 # nombre, categoría, descripción, precio compra, precio venta, talles, {color: [imágenes]}
 PRODUCTOS = [
-    ("Remera básica", "Remeras", "Remera de algodón peinado 24/1, corte regular.",
-     "8000", "15000", TALLES_ROPA,
-     {"Negro": ["remera_basica_negra.jpg"], "Azul": ["remera_basica_azul.jpg"],
-      "Blanco": ["remera_blanca_lisa.jpg", "remera_basica_blanca_atras.jpg"]}),
-    ("Remera oversize beige", "Remeras", "Remera oversize de algodón, calce amplio.",
-     "9500", "18000", TALLES_ROPA,
-     {"Beige": ["remera_beige_frente.jpg", "remera_beige_atras.jpg", "remera_beige_modelo.jpg"]}),
-    ("Buzo básico con capucha", "Buzos", "Buzo de frisa con capucha y bolsillo canguro.",
-     "18000", "32000", TALLES_ROPA,
-     {"Marrón": ["buzo_basico_marron.jpg", "buzo_basico_marron_atras.jpg"],
-      "Verde militar": ["buzo_basico_verde_militar.jpg"]}),
-    ("Buzo sin capucha", "Buzos", "Buzo cuello redondo de frisa liviana.",
-     "16000", "29000", TALLES_ROPA,
-     {"Marrón": ["buzo_sin_capucha_marron_frente.jpg", "buzo_sin_capucha_marron_atras.jpg"]}),
-    ("Campera bicolor", "Camperas", "Campera rompevientos blanca y azul.",
-     "30000", "55000", TALLES_ROPA,
-     {"Blanco": ["campera_blanca_y_azul.jpg"]}),
-    ("Pantalón cargo", "Pantalones", "Pantalón de gabardina con bolsillos laterales.",
-     "19000", "35000", TALLES_ROPA,
-     {"Azul": ["pantalon_azul.jpg"]}),
-    ("Gorro de lana", "Accesorios", "Gorro tejido de lana, talle único.",
-     "4000", "9000", ["Único"],
-     {"Negro": ["gorrito_lana_negro.jpg"], "Rojo": ["gorrito_lana_rojo.jpg"],
-      "Verde": ["gorrito_lana_verde.jpg"], "Amarillo": ["gorrito_lana_amarillo.jpg"]}),
+    (
+        "Remera básica",
+        "Remeras",
+        "Remera de algodón peinado 24/1, corte regular.",
+        "8000",
+        "15000",
+        TALLES_ROPA,
+        {
+            "Negro": ["remera_basica_negra.jpg"],
+            "Azul": ["remera_basica_azul.jpg"],
+            "Blanco": ["remera_blanca_lisa.jpg", "remera_basica_blanca_atras.jpg"],
+        },
+    ),
+    (
+        "Remera oversize beige",
+        "Remeras",
+        "Remera oversize de algodón, calce amplio.",
+        "9500",
+        "18000",
+        TALLES_ROPA,
+        {"Beige": ["remera_beige_frente.jpg", "remera_beige_atras.jpg", "remera_beige_modelo.jpg"]},
+    ),
+    (
+        "Buzo básico con capucha",
+        "Buzos",
+        "Buzo de frisa con capucha y bolsillo canguro.",
+        "18000",
+        "32000",
+        TALLES_ROPA,
+        {
+            "Marrón": ["buzo_basico_marron.jpg", "buzo_basico_marron_atras.jpg"],
+            "Verde militar": ["buzo_basico_verde_militar.jpg"],
+        },
+    ),
+    (
+        "Buzo sin capucha",
+        "Buzos",
+        "Buzo cuello redondo de frisa liviana.",
+        "16000",
+        "29000",
+        TALLES_ROPA,
+        {"Marrón": ["buzo_sin_capucha_marron_frente.jpg", "buzo_sin_capucha_marron_atras.jpg"]},
+    ),
+    (
+        "Campera bicolor",
+        "Camperas",
+        "Campera rompevientos blanca y azul.",
+        "30000",
+        "55000",
+        TALLES_ROPA,
+        {"Blanco": ["campera_blanca_y_azul.jpg"]},
+    ),
+    (
+        "Pantalón cargo",
+        "Pantalones",
+        "Pantalón de gabardina con bolsillos laterales.",
+        "19000",
+        "35000",
+        TALLES_ROPA,
+        {"Azul": ["pantalon_azul.jpg"]},
+    ),
+    (
+        "Gorro de lana",
+        "Accesorios",
+        "Gorro tejido de lana, talle único.",
+        "4000",
+        "9000",
+        ["Único"],
+        {
+            "Negro": ["gorrito_lana_negro.jpg"],
+            "Rojo": ["gorrito_lana_rojo.jpg"],
+            "Verde": ["gorrito_lana_verde.jpg"],
+            "Amarillo": ["gorrito_lana_amarillo.jpg"],
+        },
+    ),
 ]
 
 # La primera diapositiva es la portada del inicio (se edita desde el panel).
@@ -113,8 +170,12 @@ class Command(BaseCommand):
             for color, imagenes in colores.items():
                 for talle in talles:
                     ProductoVariante.objects.create(
-                        producto=producto, talle=talle, color=color, stock=10,
-                        precio_compra=Decimal(compra), precio_venta=Decimal(venta),
+                        producto=producto,
+                        talle=talle,
+                        color=color,
+                        stock=10,
+                        precio_compra=Decimal(compra),
+                        precio_venta=Decimal(venta),
                     )
                 for orden, img in enumerate(imagenes):
                     galeria = ProductoImagen(producto=producto, color=color, orden=orden)
@@ -127,8 +188,9 @@ class Command(BaseCommand):
 
         if not CarouselSlide.objects.exists():
             for orden, (titulo, subtitulo, img) in enumerate(CARRUSEL):
-                slide = CarouselSlide(title=titulo, subtitle=subtitulo, order=orden,
-                                      button_text="Comprar ahora", button_url="/catalog/")
+                slide = CarouselSlide(
+                    title=titulo, subtitle=subtitulo, order=orden, button_text="Comprar ahora", button_url="/catalog/"
+                )
                 with _archivo(img) as f:
                     slide.image.save(f.name, f, save=True)
 

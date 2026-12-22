@@ -10,6 +10,7 @@ variables de entorno (o de un archivo `.env` en desarrollo). Mirá
 """
 
 import os
+import sys
 from pathlib import Path
 
 import environ
@@ -31,9 +32,7 @@ if not SECRET_KEY:
     if DEBUG:
         SECRET_KEY = "django-insecure-solo-para-desarrollo-local"
     else:
-        raise ImproperlyConfigured(
-            "Falta la variable de entorno SECRET_KEY (obligatoria con DEBUG=False)."
-        )
+        raise ImproperlyConfigured("Falta la variable de entorno SECRET_KEY (obligatoria con DEBUG=False).")
 
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
@@ -48,9 +47,7 @@ if RENDER_EXTERNAL_HOSTNAME:
 # al sitio y para mandar las notificaciones (webhook).
 SITE_URL = env("SITE_URL", default="").rstrip("/")
 if not SITE_URL:
-    SITE_URL = (
-        f"https://{RENDER_EXTERNAL_HOSTNAME}" if RENDER_EXTERNAL_HOSTNAME else "http://127.0.0.1:8000"
-    )
+    SITE_URL = f"https://{RENDER_EXTERNAL_HOSTNAME}" if RENDER_EXTERNAL_HOSTNAME else "http://127.0.0.1:8000"
 
 # -----------------------------------------------------------
 # Aplicaciones instaladas
@@ -66,14 +63,14 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     # Apps del proyecto
     "core",
-    "aplications.accounts",
-    "aplications.catalog",
-    "aplications.cart",
-    "aplications.orders",
-    "aplications.panel",
-    "aplications.payments",
-    "aplications.reports",
-    "aplications.auditoria",
+    "apps.accounts",
+    "apps.catalog",
+    "apps.cart",
+    "apps.orders",
+    "apps.panel",
+    "apps.payments",
+    "apps.reports",
+    "apps.auditoria",
 ]
 
 # -----------------------------------------------------------
@@ -130,6 +127,10 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # -----------------------------------------------------------
 # Contraseñas
 # -----------------------------------------------------------
+# En los tests se usa un hasheo rápido de contraseñas (sólo afecta a `manage.py test`).
+if len(sys.argv) > 1 and sys.argv[1] == "test":
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -239,7 +240,7 @@ MERCADOPAGO_WEBHOOK_SECRET = env("MP_WEBHOOK_SECRET", default="")
 MERCADOPAGO_STATEMENT_DESCRIPTOR = env("MP_STATEMENT_DESCRIPTOR", default="RAYO INDUMENTARIA")
 
 # -----------------------------------------------------------
-# Aviso de cada venta al vendedor (ver aplications/orders/avisos.py)
+# Aviso de cada venta al vendedor (ver apps/orders/avisos.py)
 # -----------------------------------------------------------
 RESEND_API_KEY = env("RESEND_API_KEY", default="").strip()
 AVISO_VENTAS_EMAIL = env("AVISO_VENTAS_EMAIL", default="").strip()
@@ -272,10 +273,14 @@ TIENDA = {
     "horarios": env("TIENDA_HORARIOS", default=""),
     "desde": env("TIENDA_DESDE", default=""),  # año en que arrancó la marca
     # Avisos de la barra roja de arriba, separados por "|"
-    "avisos": [a.strip() for a in env(
-        "TIENDA_AVISOS",
-        default="Envíos a todo el país|Pagá con Mercado Pago o transferencia|Cambios dentro de los 10 días",
-    ).split("|") if a.strip()],
+    "avisos": [
+        a.strip()
+        for a in env(
+            "TIENDA_AVISOS",
+            default="Envíos a todo el país|Pagá con Mercado Pago o transferencia|Cambios dentro de los 10 días",
+        ).split("|")
+        if a.strip()
+    ],
 }
 
 # -----------------------------------------------------------

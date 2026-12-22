@@ -1,0 +1,29 @@
+# Configuración de herramientas de desarrollo (no es un paquete instalable).
+# Las dependencias de la app están en web/requirements.txt.
+
+[tool.ruff]
+target-version = "py313"
+line-length = 120
+src = ["web"]
+extend-exclude = ["web/*/migrations", "web/apps/*/migrations"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",  # pycodestyle
+    "F",       # pyflakes
+    "I",       # isort
+    "B",       # bugbear
+    "UP",      # pyupgrade
+    "DJ",      # buenas prácticas de Django
+    "SIM",     # simplificaciones
+]
+ignore = [
+    "E501",    # el largo de línea lo resuelve el formateador
+    "DJ001",   # CharField null=True heredados del modelo de datos original
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps", "core", "rayo_shop"]
+
+[tool.ruff.format]
+quote-style = "double"

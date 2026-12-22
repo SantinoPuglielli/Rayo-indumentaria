@@ -20,16 +20,14 @@ def carousel_slides(request):
 
 def layout_meta(request):
     """Categorías para el menú, cantidad de productos en el carrito y colores."""
-    from aplications.catalog.models import Categoria, Color, Favorito
+    from apps.catalog.models import Categoria, Color, Favorito
 
     try:
         cats = list(Categoria.objects.filter(categoria_padre__isnull=True))
         colores = {c.nombre.strip().lower(): (c.codigo_hex or "#888888") for c in Color.objects.all()}
         favoritos_ids = set()
         if request.user.is_authenticated:
-            favoritos_ids = set(
-                Favorito.objects.filter(usuario=request.user).values_list("producto_id", flat=True)
-            )
+            favoritos_ids = set(Favorito.objects.filter(usuario=request.user).values_list("producto_id", flat=True))
     except DatabaseError:
         logger.exception("No se pudieron leer los datos del menú")
         cats, colores, favoritos_ids = [], {}, set()

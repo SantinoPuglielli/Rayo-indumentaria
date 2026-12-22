@@ -1,249 +1,189 @@
-# Rayo Indumentaria – E-commerce en Django
+<div align="center">
 
-Tienda online con catálogo, carrito, favoritos, pedidos, pagos con **Mercado Pago** y
-**transferencia bancaria** (con descuento opcional), cuenta del cliente (datos, pedidos y
-favoritos), **panel de la tienda propio** para el dueño (pedidos, productos con talles y colores
-por botones, clientes, reportes en PDF, portada) y registro de actividad.
+# Rayo Indumentaria · E-commerce
 
-- **Python 3.13** · **Django 5.2 LTS** (con soporte de seguridad hasta abril de 2028)
-- Base de datos: **PostgreSQL** en producción y **SQLite** en desarrollo, configurada con una
-  sola variable, `DATABASE_URL`
-- Archivos estáticos servidos con **WhiteNoise** e imágenes subidas en **Cloudinary** (opcional)
+Tienda online completa para una marca de ropa argentina, desarrollada en **Django** para un cliente real:
+catálogo con variantes, carrito, checkout con **Mercado Pago** y transferencia, cuenta del cliente
+y un **panel de administración propio** con stock, pedidos y reportes.
+
+[![CI](https://github.com/SantinoPuglielli/Rayo-indumentaria/actions/workflows/ci.yml/badge.svg?branch=produccion-2026)](https://github.com/SantinoPuglielli/Rayo-indumentaria/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
+![Django](https://img.shields.io/badge/Django-5.2_LTS-092E20?logo=django&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)
+![Mercado Pago](https://img.shields.io/badge/Mercado_Pago-Checkout_Pro-00B1EA)
+![Ruff](https://img.shields.io/badge/code_style-ruff-261230)
+
+**[Ver la tienda online](https://rayo-indumentaria.onrender.com)**
+
+<sub>Está en el plan gratuito de Render: si nadie la visitó en los últimos 15 minutos, la primera carga tarda cerca de un minuto.</sub>
+
+<img src="docs/capturas/01-inicio.jpg" alt="Inicio de la tienda" width="900">
+
+</div>
+
+---
+
+## Sobre el proyecto
+
+Proyecto final universitario: había que encontrar un **cliente real**, relevar sus necesidades y
+entregarle un sistema funcionando en producción. El resultado es la tienda online de
+**Rayo Indumentaria**, que hoy permite:
+
+- que los clientes compren desde el celular o la compu y paguen con **Mercado Pago** o **transferencia**;
+- que quien administra la tienda gestione el negocio sin conocimientos técnicos: cargar productos con talles y colores,
+  controlar el stock, confirmar pagos, despachar pedidos y ver cuánto vende y cuánto gana.
+
+## Funcionalidades
+
+**Tienda**
+- Catálogo con filtros combinables (categoría, talle, color, rango de precio, búsqueda) y ordenamiento.
+- Ficha de producto con **galería por color**, selección de talle y color, y stock en tiempo real por variante.
+- Carrito en un **panel lateral** que se actualiza sin recargar la página.
+- Checkout con **datos de envío obligatorios** y dos medios de pago: Mercado Pago o transferencia con descuento.
+- Diseño propio, **responsive**, con los colores de la marca.
+
+**Cuenta del cliente**
+- Registro e inicio de sesión con email, y recuperación de contraseña.
+- *Mis datos* (datos personales, dirección, contraseña y preferencias), *Mis pedidos* con el
+  seguimiento del envío y *Favoritos*.
+
+**Panel de administración** (`/panel/`)
+- Inicio con ventas, ganancia estimada, gráfico diario y las tareas del día.
+- Pedidos: confirmar transferencias, marcar como enviado (con número de seguimiento), entregar y cancelar.
+  El stock se mantiene coherente en cada cambio de estado.
+- Alta y edición de productos: **talles y colores con botones**, la **grilla de stock** se arma sola,
+  un precio único por producto y fotos que se **ordenan arrastrándolas** y se asignan a cada color.
+- Reportes de ventas por período, con **exportación a PDF**.
+- Categorías, clientes, portada del inicio y **registro de actividad** (auditoría).
+- **Aviso de cada venta** por mail y por WhatsApp.
+
+## Capturas
+
+| Catálogo con filtros | Ficha de producto |
+|---|---|
+| ![Catálogo](docs/capturas/02-catalogo.jpg) | ![Producto](docs/capturas/03-producto.jpg) |
+| **Carrito lateral** | **Datos de envío y medio de pago** |
+| ![Carrito](docs/capturas/04-carrito.jpg) | ![Envío](docs/capturas/05-envio.jpg) |
+| **Panel: inicio** | **Panel: pedidos** |
+| ![Panel](docs/capturas/06-panel-inicio.jpg) | ![Pedidos](docs/capturas/07-panel-pedidos.jpg) |
+| **Panel: alta de producto** | **Panel: reportes** |
+| ![Producto en el panel](docs/capturas/08-panel-producto.jpg) | ![Reportes](docs/capturas/09-panel-reportes.jpg) |
+
+<p align="center"><img src="docs/capturas/10-responsive.jpg" alt="Versión para celular" width="900"></p>
+
+## Stack
+
+| Capa | Tecnologías |
+|---|---|
+| Backend | Python 3.13, Django 5.2 LTS |
+| Base de datos | PostgreSQL (Neon) en producción, SQLite en desarrollo, configurada con `DATABASE_URL` |
+| Frontend | Templates de Django, CSS propio y JavaScript sin frameworks |
+| Pagos | Mercado Pago Checkout Pro (SDK oficial) y webhooks con validación de firma |
+| Archivos | WhiteNoise para estáticos y Cloudinary para las imágenes subidas |
+| Reportes | ReportLab (PDF con gráficos) |
+| Infraestructura | Render (Blueprint en `render.yaml`) y Gunicorn |
+| Calidad | Tests de Django, Ruff y GitHub Actions |
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    C[Cliente] -->|HTTPS| R[Render<br>Gunicorn + Django]
+    A[Administración] -->|/panel/| R
+    R --> DB[(PostgreSQL<br>Neon)]
+    R --> CL[Cloudinary<br>imágenes]
+    R -->|crea la preferencia<br>y consulta pagos| MP[Mercado Pago API]
+    MP -->|webhook firmado| R
+    R -.->|aviso de venta| N[Resend / WhatsApp]
+```
+
+La lógica de negocio está separada de las vistas, en servicios reutilizables
+(`apps/orders/services.py`). Mercado Pago, la transferencia y el panel confirman y cancelan pedidos
+con las mismas funciones, así el stock y los estados se comportan igual en todos los casos.
+
+### Decisiones técnicas destacadas
+
+- **Pagos que no confían en el navegador.** Ni la URL de retorno ni el webhook alcanzan para marcar un
+  pedido como pagado: el sistema **consulta el pago a la API de Mercado Pago** y verifica estado,
+  monto y moneda antes de confirmarlo.
+- **Idempotencia.** Mercado Pago puede notificar el mismo pago varias veces. El pago se registra una
+  sola vez (la referencia externa es única y el pedido se bloquea con `select_for_update`) y el
+  stock nunca se descuenta dos veces.
+- **Webhooks firmados.** Cada notificación se valida con HMAC-SHA256 (`x-signature`) usando la clave
+  secreta de la aplicación.
+- **Precios del lado del servidor.** El total del pedido se calcula siempre con los precios de la base
+  de datos, nunca con los que vienen de la sesión o del formulario.
+- **Stock coherente.** El stock se descuenta recién cuando el pago se confirma y vuelve si el pedido
+  se cancela, todo dentro de transacciones.
+- **Avisos que no bloquean.** El mail y el WhatsApp de cada venta se envían en segundo plano después
+  del `commit` de la transacción: si el servicio externo falla, la compra no se ve afectada.
+- **Seguridad en producción.** HTTPS obligatorio, HSTS, cookies seguras, protección CSRF, validación
+  de redirecciones (`next`), panel restringido a usuarios staff y admin de Django en una URL configurable.
+- **Configuración por variables de entorno** ([12-factor](https://12factor.net/es/config)): el mismo
+  código corre en local y en producción sin cambios.
+
+## Estructura
 
 ```
 web/
 ├── rayo_shop/        # configuración (settings, urls, wsgi)
-├── core/             # home, carrusel, páginas informativas, comandos de gestión
-├── aplications/
-│   ├── accounts/     # registro, login, perfil, mis pedidos
-│   ├── catalog/      # productos, variantes (talle/color), imágenes, favoritos
-│   ├── cart/         # carrito en sesión
-│   ├── orders/       # pedidos + services.py (stock, confirmación de pago)
-│   ├── payments/     # Mercado Pago + transferencia
-│   ├── panel/        # panel de la tienda para el dueño (/panel/)
-│   ├── reports/      # reportes de ventas y PDF
-│   └── auditoria/    # registro de cambios
+├── core/             # inicio, páginas informativas, template tags y comandos de gestión
+├── apps/
+│   ├── accounts/     # registro, login con email, perfil y mis pedidos
+│   ├── catalog/      # productos, variantes (talle y color), imágenes y favoritos
+│   ├── cart/         # carrito en sesión y panel lateral
+│   ├── orders/       # pedidos, servicios de negocio, datos de envío y avisos de venta
+│   ├── payments/     # Mercado Pago (preferencias, retorno, webhook) y transferencia
+│   ├── panel/        # panel de administración propio
+│   ├── reports/      # reportes de ventas y exportación a PDF
+│   └── auditoria/    # registro de actividad
 ├── templates/
-├── demo/imagenes/    # fotos usadas por `cargar_demo`
-├── build.sh          # script de build para el host
+├── demo/imagenes/    # fotos del catálogo de ejemplo (`cargar_demo`)
+├── build.sh          # build de producción (Render)
 └── requirements.txt
+docs/
+├── DEPLOY.md         # guía de despliegue, Mercado Pago y variables de entorno
+└── capturas/
 ```
 
----
+## Correrlo localmente
 
-## 1. Correrlo en tu PC
-
-Necesitás Python 3.13 o superior.
+Requiere **Python 3.13**. Sin configurar nada usa SQLite, así que no hace falta instalar una base de datos.
 
 ```bash
-cd web
+git clone https://github.com/SantinoPuglielli/Rayo-indumentaria.git
+cd Rayo-indumentaria/web
 python -m venv .venv
-```
-
-Activá el entorno virtual. En Windows:
-
-```bash
-.venv\Scripts\activate
-```
-
-En Linux o Mac:
-
-```bash
-source .venv/bin/activate
-```
-
-Instalá las dependencias y creá tu `.env` a partir del ejemplo (en Windows, `copy` en vez de `cp`):
-
-```bash
+source .venv/bin/activate        # en Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env
-```
-
-Después preparás la base (SQLite, no hay que instalar nada) y levantás el servidor:
-
-```bash
+cp .env.example .env             # DEBUG=True y el resto de las variables opcionales
 python manage.py migrate
-python manage.py cargar_demo
+python manage.py cargar_demo     # catálogo de ejemplo con fotos
 python manage.py createsuperuser
 python manage.py runserver
 ```
 
-`createsuperuser` te pide usuario, **email** y contraseña. Con eso tenés:
+- Tienda: http://127.0.0.1:8000
+- Panel: iniciá sesión en la tienda con el email del superusuario y vas directo a http://127.0.0.1:8000/panel/
 
-- La tienda en http://127.0.0.1:8000
-- El **panel de la tienda**: entrás por el mismo *Iniciar sesión* de la tienda con tu email y
-  contraseña. Si el usuario es administrador, va directo a http://127.0.0.1:8000/panel/, y en
-  la tienda le aparece un botón **Panel** arriba a la derecha (los clientes no lo ven).
-- El admin técnico de Django (para casos raros) en http://127.0.0.1:8000/gestion-interna/
-  (se cambia con la variable `ADMIN_URL`).
+Para probar pagos, configurar los avisos de venta o publicarla, seguí la
+**[guía de despliegue](docs/DEPLOY.md)**.
 
-> Si el `.env` no tiene `SECRET_KEY`, dejá `DEBUG=True` (así viene en el ejemplo): en modo
-> desarrollo se usa una clave de prueba.
-
-Para correr los tests automáticos (no necesitan internet ni credenciales):
+## Tests y calidad
 
 ```bash
-python manage.py test
+cd web
+python manage.py test        # 57 tests: compra, pagos, webhooks, stock, panel, cuentas y catálogo
+ruff check .. && ruff format --check ..
 ```
 
----
+Los tests no necesitan internet ni credenciales: Mercado Pago y los servicios de avisos se simulan
+con `unittest.mock`. En cada push, **GitHub Actions** corre el lint, los chequeos de seguridad de
+Django (`check --deploy`), la verificación de migraciones y los tests con la configuración de producción.
 
-## 2. Publicarlo gratis (Render + Neon + Cloudinary)
+## Autor
 
-| Servicio | Para qué | Plan gratuito |
-|---|---|---|
-| [Render](https://render.com) | Corre la aplicación Django | Web service *Free*. Se "duerme" tras 15 min sin visitas y la primera visita tarda ~1 min en despertarlo. |
-| [Neon](https://neon.com) | Base de datos PostgreSQL | *Free*, **no vence**. La base de Render gratis se borra a los 30 días, por eso usamos Neon. |
-| [Cloudinary](https://cloudinary.com) | Guarda las imágenes que se suben desde el admin | *Free*. Render borra los archivos subidos en cada reinicio. |
+**Santino Puglielli** · [GitHub](https://github.com/SantinoPuglielli)
 
-Ninguno pide tarjeta de crédito para el plan gratuito.
-
-### 2.1 Base de datos en Neon
-1. Creá una cuenta en Neon y un proyecto, en la región más cercana (por ejemplo, *AWS São Paulo*).
-2. En **Connect**, copiá el *connection string*. Tiene esta forma:
-   `postgresql://usuario:clave@ep-xxxx.sa-east-1.aws.neon.tech/neondb?sslmode=require`
-   Usá la versión **sin pooling** (desactivá "Connection pooling"): Django ya reutiliza las conexiones.
-3. Guardalo. Va a ser tu `DATABASE_URL`.
-
-### 2.2 Imágenes en Cloudinary
-1. Creá una cuenta en Cloudinary.
-2. En el *Dashboard*, copiá la **API environment variable**:
-   `cloudinary://API_KEY:API_SECRET@CLOUD_NAME`
-3. Guardala. Va a ser tu `CLOUDINARY_URL`.
-
-### 2.3 Aplicación en Render
-1. Creá una cuenta en Render iniciando sesión con GitHub.
-2. Elegí **New → Blueprint** y seleccioná este repositorio. Render lee el archivo `render.yaml`
-   y arma el servicio solo.
-3. Te va a pedir completar estas variables:
-
-| Variable | Valor |
-|---|---|
-| `DATABASE_URL` | el connection string de Neon |
-| `CLOUDINARY_URL` | la variable de Cloudinary |
-| `DJANGO_SUPERUSER_EMAIL` / `DJANGO_SUPERUSER_PASSWORD` | el usuario `admin` del panel, que se crea solo en el primer deploy |
-| `MP_ACCESS_TOKEN` | ver la sección 3 (se puede dejar vacía al principio) |
-| `MP_WEBHOOK_SECRET` | ver la sección 3 |
-| `TRANSFER_CBU`, `TRANSFER_ALIAS`, `TRANSFER_TITULAR`, `TRANSFER_CONTACTO` | los datos que ve el cliente al pagar por transferencia |
-
-4. Hacé clic en **Apply**. El build (`web/build.sh`) instala las dependencias, aplica las
-   migraciones, crea el superusuario y carga el catálogo de demo, esto último solo si la base
-   no tiene productos.
-5. Tu sitio queda en `https://rayo-indumentaria.onrender.com` (o el nombre que haya quedado).
-   `SITE_URL`, `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS` se completan solos con ese dominio.
-
-Desde ese momento, cada `git push` a la rama configurada vuelve a publicar el sitio.
-
-> **Dominio propio (opcional):** en Render, en *Settings → Custom Domains*, agregás el dominio
-> y después cargás estas variables: `ALLOWED_HOSTS=midominio.com,www.midominio.com`,
-> `CSRF_TRUSTED_ORIGINS=https://midominio.com,https://www.midominio.com` y
-> `SITE_URL=https://midominio.com`.
-
----
-
-## 3. Mercado Pago
-
-Que el pago sea **de prueba o real** depende únicamente del `MP_ACCESS_TOKEN`. El código es el mismo.
-
-### 3.1 Modo prueba (recomendado para la entrega)
-1. En [Mercado Pago Developers](https://www.mercadopago.com.ar/developers/panel), entrá a
-   **Tus integraciones → Crear aplicación** (tipo: *Pagos online*, producto: *Checkout Pro*).
-2. Dentro de la aplicación, en **Cuentas de prueba**, creá **dos** usuarios de prueba:
-   uno **Vendedor** y uno **Comprador**. Anotá el usuario y la contraseña de cada uno.
-3. Abrí una ventana de incógnito, iniciá sesión en Mercado Pago **con el vendedor de prueba**,
-   entrá a Developers, creá una aplicación y copiá sus **credenciales de producción**
-   (`APP_USR-...`). Ese es el `MP_ACCESS_TOKEN` de prueba.
-4. Para pagar en la tienda, iniciá sesión en el checkout con el **comprador de prueba** y usá
-   las [tarjetas de prueba](https://www.mercadopago.com.ar/developers/es/docs/checkout-pro/integration-test/test-cards).
-   Si como nombre del titular ponés `APRO`, el pago se aprueba; con `OTHE`, se rechaza.
-
-> **Errores comunes:** pagar con tu cuenta personal o con la misma cuenta que vende, o mezclar
-> credenciales de prueba con usuarios reales. Si el vendedor y el comprador no son *ambos* de
-> prueba, Mercado Pago rechaza el pago o muestra un error genérico.
-
-### 3.2 Notificaciones (webhook)
-La tienda ya le indica a Mercado Pago, en cada pago, a qué URL avisar
-(`https://TU-SITIO/pago/webhook/`). Para además **validar la firma** de los avisos:
-1. En tu aplicación, entrá a **Webhooks → Configurar notificaciones**.
-2. En la URL de producción poné `https://TU-SITIO/pago/webhook/` y marcá el evento **Pagos**.
-3. Guardá y copiá la **clave secreta** en la variable `MP_WEBHOOK_SECRET` de Render.
-
-Con el botón *Simular notificación* podés probarlo.
-
-### 3.3 Cobrar de verdad (producción)
-1. Usá la cuenta **real** del vendedor, con la identidad verificada en Mercado Pago.
-2. En su aplicación, completá los datos que pide **Activar credenciales de producción**
-   (rubro y sitio web, que tiene que ser la URL HTTPS pública).
-3. Reemplazá `MP_ACCESS_TOKEN` por el Access Token de producción de esa cuenta y, en
-   Webhooks, configurá la URL y el `MP_WEBHOOK_SECRET` de producción.
-
-### Cómo funciona el flujo
-0. Antes de pagar, el cliente pasa por **Datos de envío** (`/pago/envio/`). Ahí tiene que
-   completar nombre, apellido, DNI, teléfono, dirección, ciudad, provincia y código postal.
-   Sin esos datos no se puede crear el pedido. Quedan guardados en su perfil y en el pedido.
-1. El cliente toca *Ir a pagar con Mercado Pago*: se crea un pedido **Pendiente de pago** con los
-   precios de la base de datos y se lo redirige al checkout.
-2. Mercado Pago avisa al webhook y el cliente vuelve a `/pago/retorno/`. En ambos casos el
-   sistema **consulta el pago real a la API de Mercado Pago**, verifica el monto y la moneda,
-   y marca el pedido como **Pagado** y descuenta el stock.
-3. Si Mercado Pago manda el mismo aviso varias veces, el pago se registra una sola vez,
-   porque el ID del pago es único.
-
-### Transferencia bancaria
-El pedido queda **Pendiente de pago** y el cliente ve los datos bancarios. Cuando llega el
-comprobante, en el **panel → Pedidos** (o desde el aviso *Para hacer hoy* del inicio del
-panel) abrís el pedido y tocás **Confirmar pago recibido**. El stock se descuenta en ese
-momento. Después podés marcarlo como **Enviado** (con número de seguimiento) y **Entregado**, y
-el cliente ve el avance en *Mis pedidos*. Si cancelás un pedido que ya estaba pagado, el
-stock vuelve.
-
-Con `DESCUENTO_TRANSFERENCIA=10` el cliente paga 10% menos eligiendo transferencia; el
-descuento se muestra en el carrito, en la ficha del producto y queda guardado en el pedido.
-
-### Aviso de cada venta (mail y WhatsApp)
-Cada vez que se paga un pedido con Mercado Pago, o que alguien elige transferencia, te llega
-un aviso con los productos, el total y los datos de envío. Los dos canales son gratis y
-opcionales; se usa el que esté configurado:
-
-- **Mail (Resend)**: creá una cuenta en resend.com **con el mail donde querés recibir los
-  avisos**, generá una API key y cargá en Render `RESEND_API_KEY` y `AVISO_VENTAS_EMAIL`.
-  Sin dominio propio, Resend sólo deja mandar al mail de la cuenta, que es justo lo que hace falta.
-  Se usa la API de Resend porque el plan gratis de Render bloquea el envío de mails por SMTP.
-- **WhatsApp (CallMeBot)**: seguí los pasos de callmebot.com (agendar su número y mandarle
-  el mensaje de autorización) y cargá `AVISO_WHATSAPP_TELEFONO` (ej. `+5491123456789`) y
-  `AVISO_WHATSAPP_APIKEY`. Es un servicio gratuito no oficial: usalo junto con el mail.
-
-Si un aviso falla, la compra sigue igual; el error queda en los logs de Render.
-
----
-
-## 4. Variables de entorno
-
-Todas están documentadas en [`web/.env.example`](web/.env.example). Las principales:
-
-| Variable | Obligatoria en producción | Descripción |
-|---|---|---|
-| `DEBUG` | sí (`False`) | Nunca `True` en el servidor |
-| `SECRET_KEY` | sí | Render la genera sola |
-| `DATABASE_URL` | sí | `postgres://...` |
-| `CLOUDINARY_URL` | recomendada | Si falta, las imágenes se guardan en el disco del servidor |
-| `MP_ACCESS_TOKEN` | para Mercado Pago | Sin ella, el botón muestra que el pago no está disponible |
-| `MP_WEBHOOK_SECRET` | recomendada | Valida la firma de los avisos de Mercado Pago |
-| `RESEND_API_KEY`, `AVISO_VENTAS_EMAIL` | no | Aviso de cada venta por mail (ver sección 3) |
-| `AVISO_WHATSAPP_TELEFONO`, `AVISO_WHATSAPP_APIKEY` | no | Aviso de cada venta por WhatsApp (ver sección 3) |
-| `SITE_URL` | no en Render | URL pública, sin `/` final |
-| `DESCUENTO_TRANSFERENCIA` | no | % de descuento pagando por transferencia (0 = sin descuento) |
-| `TIENDA_WHATSAPP`, `TIENDA_INSTAGRAM`, `TIENDA_EMAIL`, `TIENDA_DIRECCION`, `TIENDA_HORARIOS`, `TIENDA_DESDE` | no | Contacto que se muestra en el footer y en *Nosotros* |
-| `TIENDA_AVISOS` | no | Frases de la barra roja de arriba, separadas por `\|` |
-| `EMAIL_URL` | para recuperar contraseña | Servidor de mail; sin ella los mails salen por consola |
-| `ADMIN_URL` | no | Dirección del admin técnico de Django (por defecto `gestion-interna/`) |
-
-## 5. Comandos útiles
-
-| Comando | Qué hace |
-|---|---|
-| `python manage.py cargar_demo` | Carga el catálogo de ejemplo (`--forzar` para cargarlo aunque ya haya productos) |
-| `python manage.py createsuperuser` | Crea un administrador a mano (después entra al panel con su email) |
-| `python manage.py crear_admin` | Crea el superusuario definido en las variables `DJANGO_SUPERUSER_*` |
-| `python manage.py test` | Corre los tests |
-| `python manage.py check --deploy` | Revisa la configuración de seguridad de producción |
+Proyecto desarrollado para Rayo Indumentaria. El nombre, el logo y las fotos de la marca pertenecen
+a sus dueños.

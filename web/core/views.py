@@ -1,7 +1,8 @@
-from aplications.catalog.models import Categoria, Producto, ProductoVariante
 from django.contrib.auth.models import User
 from django.db.models import Count, F, Prefetch, Q
 from django.shortcuts import render
+
+from apps.catalog.models import Categoria, Producto, ProductoVariante
 
 
 def productos_visibles():
@@ -32,8 +33,10 @@ def home(request):
     ):
         portada = (
             Producto.objects.filter(categoria=cat, visible=True)
-            .exclude(imagen="").exclude(imagen__isnull=True)
-            .order_by("-destacado", "-compras").first()
+            .exclude(imagen="")
+            .exclude(imagen__isnull=True)
+            .order_by("-destacado", "-compras")
+            .first()
         )
         categorias.append({"cat": cat, "cantidad": cat.cantidad, "portada": portada})
 
