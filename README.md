@@ -150,17 +150,20 @@ docs/
 Requiere **Python 3.13**. Sin configurar nada usa SQLite, así que no hace falta instalar una base de datos.
 
 ```bash
-git clone https://github.com/SantinoPuglielli/Rayo-indumentaria.git
+git clone -b produccion-2026 https://github.com/SantinoPuglielli/Rayo-indumentaria.git
 cd Rayo-indumentaria/web
 python -m venv .venv
 source .venv/bin/activate        # en Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env             # DEBUG=True y el resto de las variables opcionales
+cp .env.example .env             # en Windows: copy .env.example .env
 python manage.py migrate
 python manage.py cargar_demo     # catálogo de ejemplo con fotos
-python manage.py createsuperuser
+python manage.py createsuperuser # cargá un email: con él entrás al panel
 python manage.py runserver
 ```
+
+El archivo `.env` de ejemplo ya trae `DEBUG=True`; el resto de las variables son opcionales.
+Sin credenciales de Mercado Pago la tienda funciona igual y ofrece solo el pago por transferencia.
 
 - Tienda: http://127.0.0.1:8000
 - Panel: iniciá sesión en la tienda con el email del superusuario y vas directo a http://127.0.0.1:8000/panel/
@@ -172,6 +175,7 @@ Para probar pagos, configurar los avisos de venta o publicarla, seguí la
 
 ```bash
 cd web
+pip install ruff             # solo para el lint
 python manage.py test        # 57 tests: compra, pagos, webhooks, stock, panel, cuentas y catálogo
 ruff check .. && ruff format --check ..
 ```
