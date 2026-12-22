@@ -6,16 +6,15 @@ Tienda online completa para una marca de ropa argentina, desarrollada en **Djang
 catálogo con variantes, carrito, checkout con **Mercado Pago** y transferencia, cuenta del cliente
 y un **panel de administración propio** con stock, pedidos y reportes.
 
-[![CI](https://github.com/SantinoPuglielli/Rayo-indumentaria/actions/workflows/ci.yml/badge.svg?branch=produccion-2026)](https://github.com/SantinoPuglielli/Rayo-indumentaria/actions/workflows/ci.yml)
+[![CI](https://github.com/SantinoPuglielli/Rayo-indumentaria/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SantinoPuglielli/Rayo-indumentaria/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
 ![Django](https://img.shields.io/badge/Django-5.2_LTS-092E20?logo=django&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)
 ![Mercado Pago](https://img.shields.io/badge/Mercado_Pago-Checkout_Pro-00B1EA)
 ![Ruff](https://img.shields.io/badge/code_style-ruff-261230)
 
-**[Ver la tienda online](https://rayo-indumentaria.onrender.com)**
-
-<sub>Está en el plan gratuito de Render: si nadie la visitó en los últimos 15 minutos, la primera carga tarda cerca de un minuto.</sub>
+<sub>Proyecto finalizado: la tienda ya no está publicada. Mercado Pago quedó configurado en modo prueba;
+para cobrar de verdad solo hace falta cargar las credenciales reales del vendedor.</sub>
 
 <img src="docs/capturas/01-inicio.jpg" alt="Inicio de la tienda" width="900">
 
@@ -27,7 +26,7 @@ y un **panel de administración propio** con stock, pedidos y reportes.
 
 Proyecto final universitario: había que encontrar un **cliente real**, relevar sus necesidades y
 entregarle un sistema funcionando en producción. El resultado es la tienda online de
-**Rayo Indumentaria**, que hoy permite:
+**Rayo Indumentaria**, que permite:
 
 - que los clientes compren desde el celular o la compu y paguen con **Mercado Pago** o **transferencia**;
 - que quien administra la tienda gestione el negocio sin conocimientos técnicos: cargar productos con talles y colores,
@@ -181,9 +180,13 @@ Los tests no necesitan internet ni credenciales: Mercado Pago y los servicios de
 con `unittest.mock`. En cada push, **GitHub Actions** corre el lint, los chequeos de seguridad de
 Django (`check --deploy`), la verificación de migraciones y los tests con la configuración de producción.
 
-## Autor
+## Autores
 
-**Santino Puglielli** · [GitHub](https://github.com/SantinoPuglielli)
+Equipo **Global Technology**: Andres Garcia, **Santino Puglielli** ([GitHub](https://github.com/SantinoPuglielli)),
+Dante Tasende y Fabrizio Solan.
+
+La versión 2.0 (rediseño, panel propio, Mercado Pago y despliegue) se desarrolló con asistencia de IA
+(Claude Code).
 
 Proyecto desarrollado para Rayo Indumentaria. El nombre, el logo y las fotos de la marca pertenecen
 a sus dueños.
